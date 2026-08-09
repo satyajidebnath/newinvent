@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Settings</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+  <style>
+    .settings-page{max-width:1100px;margin:0 auto;padding:24px 18px 48px}
+    .settings-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:26px;margin-bottom:18px}
+    .section-gap{margin-bottom:16px}
+    .settings-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .settings-card{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .data-section{padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--panel)}
+    .data-section h3{margin:0 0 6px 0;font-size:1rem}
+    .data-section p{color:var(--muted);font-size:.82rem;margin:0 0 14px 0;line-height:1.5}
+    .data-section .btn-group{display:flex;flex-wrap:wrap;gap:8px}
+    .btn-primary,custom .action-button{font-weight:700}
+    .file-input-btn{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:13px;padding:9px 16px;font-weight:700;font-size:.84rem;border:1px solid var(--border);background:var(--panel);color:var(--text);transition:.15s}
+    .file-input-btn:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+    .file-input-btn input[type="file"]{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    .import-status{margin-top:12px;padding:12px;border-radius:12px;font-size:.82rem;font-weight:650;display:none}
+    .import-status.ok{background:rgba(16,185,129,.07);color:#059669;border:1px solid rgba(16,185,129,.2)}
+    .import-status.err{background:rgba(239,68,68,.07);color:#dc2626;border:1px solid rgba(239,68,68,.2)}
+    .import-status.loading{background:rgba(37,99,235,.07);color:#2563eb;border:1px solid rgba(37,99,235,.2)}
+    .store-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .store-chip{padding:5px 10px;border-radius:999px;font-size:.68rem;font-weight:700;border:1px solid var(--border);display:inline-flex;align-items:center;gap:4px}
+    .store-chip .ct{color:var(--muted)}
+    .divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+    .warning-box{padding:14px;border-radius:13px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.25);font-size:.8rem;line-height:1.5;margin-top:12px}
+    .warning-box strong{color:#d97706}
+    @media(max-width:700px){.settings-card{grid-template-columns:1fr}.settings-hero{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory Pro</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="settings-page">
+    <section class="card settings-hero">
+      <div>
+        <p class="eyebrow">Settings</p>
+        <h1>Master Data Control</h1>
+        <p>Manage inventory master data, export backups, and restore from previously saved files.</p>
+      </div>
+      <div class="settings-hero-actions">
+        <label class="theme-switch" for="theme-toggle">
+          <span>Dark Mode</span>
+          <input type="checkbox" id="theme-toggle">
+          <span class="theme-switch-track" aria-hidden="true">
+            <span class="theme-switch-thumb"></span>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2>Manage Records</h2>
+          <p class="section-note">Open a full list page, then edit or delete from there.</p>
+        </div>
+      </div>
+      <nav class="settings-actions" aria-label="Management pages">
+        <a class="action-button action-primary" href="manage-items.html">Manage Items</a>
+        <a class="action-button action-primary" href="manage-groups.html">Manage Groups</a>
+        <a class="action-button" href="manage-categories.html">Manage Categories</a>
+        <a class="action-button" href="manage-units.html">Manage Units</a>
+        <a class="action-button" href="manage-suppliers.html">Manage Suppliers</a>
+      </nav>
+    </section>
+
+    <!-- DATA BACKUP & RESTORE -->
+    <section class="card section-gap" style="padding:20px">
+      <div class="panel-header" style="margin-bottom:16px">
+        <div>
+          <h2>💾 Data Backup & Restore</h2>
+          <p class="section-note">Export your entire database as a file, or restore from a previous backup. All IndexedDB stores are included.</p>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <!-- EXPORT -->
+        <div class="data-section">
+          <h3>📤 Export Full Data</h3>
+          <p>Download a complete JSON backup of all your inventory data — items, stock movements, suppliers, adjustments, and more. Use this for safekeeping or to transfer data between devices.</p>
+          <div class="btn-group">
+            <button type="button" class="action-button action-primary" id="export-full-btn">📥 Export Backup (.json)</button>
+          </div>
+          <div class="store-meta" id="export-meta"></div>
+        </div>
+
+        <!-- IMPORT -->
+        <div class="data-section">
+          <h3>📥 Import Full Data</h3>
+          <p>Restore your inventory from a previously exported <code>.json</code> backup file. <strong>Existing data will be replaced</strong> with the imported data. Make sure the file is a valid inventory backup.</p>
+          <div class="btn-group">
+            <label class="file-input-btn">
+              📂 Choose File…
+              <input type="file" id="import-file-input" accept=".json">
+            </label>
+            <button type="button" class="action-button action-primary" id="import-apply-btn" disabled>⟳ Restore Backup</button>
+          </div>
+          <div class="import-status" id="import-status"></div>
+          <div class="warning-box" id="import-preview" style="display:none">
+            <strong>⚠ This will replace all current data.</strong><br>
+            <span id="import-preview-text"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

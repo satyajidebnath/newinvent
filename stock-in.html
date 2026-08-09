@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Stock In</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page inventory-page">
+    <section class="hero inventory-hero card">
+      <div class="hero-copy">
+        <p class="eyebrow">Stock In</p>
+        <h1>Choose a group</h1>
+        <p>Select a group to open its purchase voucher entry page.</p>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2>Groups</h2>
+          <p class="section-note">Voucher entry is separated by group.</p>
+        </div>
+      </div>
+      <div class="group-launcher" id="stockin-groups"></div>
+    </section>
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2>All Vouchers</h2>
+          <p class="section-note">Latest saved voucher appears first.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Group</th>
+              <th>Invoice ID</th>
+              <th>Supplier</th>
+              <th>Receive By</th>
+              <th>Items</th>
+              <th>Total Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="stockin-vouchers"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="stockin-voucher-view-modal" hidden>
+    <div class="modal-card card voucher-view-card" role="dialog" aria-modal="true" aria-labelledby="stockin-voucher-view-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="stockin-voucher-view-title">Voucher details</h2>
+          <p class="section-note" id="stockin-voucher-view-hint"></p>
+        </div>
+        <button type="button" class="ghost-button" id="close-stockin-voucher-view">Close</button>
+      </div>
+      <div id="stockin-voucher-view-body" class="voucher-view-body"></div>
+    </div>
+  </div>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/stockin-home.js"></script>
+</body>
+</html>

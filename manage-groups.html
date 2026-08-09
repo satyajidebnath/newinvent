@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Manage Groups</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page settings-page">
+    <section class="hero inventory-hero card">
+      <div class="hero-copy">
+        <p class="eyebrow" id="manage-eyebrow">Manage Groups</p>
+        <h1 id="manage-title">Groups Management</h1>
+        <p id="manage-hint">Use this page to edit or delete group records.</p>
+      </div>
+      <div class="inventory-actions">
+        <a class="action-link" href="settings.html">Back to Settings</a>
+        <a class="action-button action-primary" id="manage-add-link" href="add-groups.html">+ Add Group</a>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2 id="manage-panel-title">Groups list</h2>
+          <p class="section-note" id="manage-panel-note"></p>
+        </div>
+      </div>
+
+      <div class="manage-toolbar">
+        <input id="manage-search" class="manage-search" type="search" placeholder="Search groups...">
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead id="manage-head"></thead>
+          <tbody id="manage-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>window.MANAGE_KIND = 'groups';</script>
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/manage-list.js"></script>
+</body>
+</html>

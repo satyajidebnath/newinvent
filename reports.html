@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Reports</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <style>
+    /* Report controls styling */
+    .report-controls-left { position: absolute; left: 16px; top: 12px; display:flex; gap:8px; align-items:center; }
+    .report-controls-right { position: absolute; right: 16px; top: 12px; display:flex; gap:8px; align-items:center; }
+
+    /* Modern dropdowns (unchanged) */
+    .dropdown-menu { display: none; background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,249,250,0.98)); border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(2,6,23,0.12); padding:10px; border-radius:12px; min-width:220px; }
+    .dropdown-menu .filter-item { display:flex; align-items:center; gap:12px; padding:8px 12px; border-radius:8px; cursor:pointer; }
+    .dropdown-menu .filter-item:hover { background: rgba(0,0,0,0.04); }
+    .dropdown .ghost-button { padding:8px 12px; border-radius:10px; background: transparent; border:1px solid rgba(0,0,0,0.06); }
+    .filter-search { width:100%; padding:8px 10px; border:1px solid rgba(0,0,0,0.06); border-radius:8px; margin-bottom:8px; }
+
+    /* Card grid */
+    .cards { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+
+    :root {
+      --card-radius:12px;
+      --card-padding:8px;
+    }
+
+    /* Compact, title-only cards */
+    .cards .card {
+      display:flex; align-items:center; justify-content:center;
+      padding:var(--card-padding); border-radius:var(--card-radius);
+      width:140px; height:64px; flex:0 0 140px;
+      color:#ffffff; cursor:pointer; position:relative; overflow:hidden;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.08);
+      transition: transform .12s ease, box-shadow .12s ease;
+      border: none; text-align:center;
+    }
+
+    /* Hide secondary text (metric/note) — only title visible */
+    .cards .card .metric, .cards .card .note { display:none !important; }
+
+    .cards .card h2 { margin:0; font-size:0.95rem; font-weight:700; color:inherit; line-height:1; }
+
+    .cards .card:hover { transform: translateY(-6px); box-shadow: 0 14px 30px rgba(2,6,23,0.12); }
+
+    /* Solid meaningful colors per card id (title only, high contrast) */
+    #current-stock-card { background:#0ea5e9; }      /* blue */
+    #low-stock-card { background:#ef4444; }          /* red */
+    #stockin-card { background:#10b981; }            /* green */
+    #stockout-card { background:#f59e0b; }           /* orange */
+    #wastage-card { background:#f97316; }            /* deep orange */
+    #supplier-due-card { background:#7c3aed; }       /* purple */
+    #purchase-return-card { background:#ec4899; }    /* pink */
+    #stock-adjustment-card { background:#8b5cf6; }    /* violet */
+    #stock-details-card { background:#0284c7; }      /* deep cyan */
+
+    /* Remove decorative overlays */
+    .cards .card::before, .cards .card::after { display:none; }
+
+    /* Responsive: keep small sizes but allow stacking */
+    @media (max-width:900px) { .cards .card { width:46%; flex:0 0 46%; height:64px; } }
+    @media (max-width:520px) { .cards .card { width:100%; flex:0 0 100%; } }
+  </style>
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page">
+    <section class="hero">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <div>
+          <h1>Reports</h1>
+          <p>Generate printable and grouped reports for current stock and transactions.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cards" style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;">
+      <article class="card" id="current-stock-card" style="cursor:pointer;flex:1;min-width:220px;">
+        <h2>Current Stock Report</h2>
+        <p class="metric">View grouped current stock</p>
+        <small class="note">Click to open report</small>
+      </article>
+
+      <article class="card" id="low-stock-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--danger-light);">
+        <h2>Low Stock Report</h2>
+        <p class="metric">View items at or below reorder level</p>
+        <small class="note">Click to open low stock report</small>
+      </article>
+
+      <article class="card" id="stockin-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Stock In Report</h2>
+        <p class="metric">View stock-in vouchers and totals</p>
+        <small class="note">Click to open stock in report</small>
+      </article>
+
+      <article class="card" id="stockout-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Stock Out Report</h2>
+        <p class="metric">View issued/stock-out transactions</p>
+        <small class="note">Click to open stock out report</small>
+      </article>
+
+      <article class="card" id="wastage-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--danger-light);">
+        <h2>Wastage Report</h2>
+        <p class="metric">View wastage and spoilage transactions</p>
+        <small class="note">Click to open wastage report</small>
+      </article>
+
+      <article class="card" id="supplier-due-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Supplier Due Report</h2>
+        <p class="metric">View supplier balances and outstanding dues</p>
+        <small class="note">Click to open supplier due details</small>
+      </article>
+
+      <article class="card" id="purchase-return-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Purchase Return Report</h2>
+        <p class="metric">View returned purchases and impact on stock</p>
+        <small class="note">Click to open purchase return report</small>
+      </article>
+
+      <article class="card" id="stock-adjustment-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Stock Adjustment Report</h2>
+        <p class="metric">View stock adjustments and variance analysis</p>
+        <small class="note">Click to open stock adjustment report</small>
+      </article>
+
+      <article class="card" id="stock-details-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);">
+        <h2>Stock Details</h2>
+        <p class="metric">Detailed stock with In / Out / Wastage columns</p>
+        <small class="note">Click to open stock details</small>
+      </article>
+
+      <article class="card" id="inventory-report-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);background:#06b6d4;">
+        <h2>Inventory Report</h2>
+        <p class="metric">Combined In/Out/Wastage/Returns/Details</p>
+        <small class="note">Click to open combined inventory report</small>
+      </article>
+
+      <article class="card" id="payments-card" style="cursor:pointer;flex:1;min-width:220px;border:1px solid var(--accent);background:#6366f1;">
+        <h2>Payments Report</h2>
+        <p class="metric">View supplier payments and details</p>
+        <small class="note">Click to open payments</small>
+      </article>
+    </section>
+
+    <!-- Modal for report -->
+    <div class="modal-backdrop hidden" id="report-modal">
+      <div class="modal-card card">
+        <div class="panel-header" style="justify-content:center;align-items:center;flex-direction:column;">
+          <div class="report-controls-left">
+            <div class="dropdown">
+              <button type="button" class="ghost-button" id="report-date-toggle">Date ▾</button>
+              <div id="report-date-menu" class="dropdown-menu" style="display:none;min-width:260px;">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <button class="ghost-button" data-range="today" style="text-align:left">Today</button>
+                  <button class="ghost-button" data-range="yesterday" style="text-align:left">Yesterday</button>
+                  <button class="ghost-button" data-range="7days" style="text-align:left">Last 7 days</button>
+                  <button class="ghost-button" data-range="thismonth" style="text-align:left">This month</button>
+                  <button class="ghost-button" data-range="lastmonth" style="text-align:left">Last month</button>
+                  <button class="ghost-button" data-range="thisyear" style="text-align:left">This year</button>
+                  <button class="ghost-button" data-range="lastyear" style="text-align:left">Last year</button>
+                  <div style="border-top:1px solid var(--border);padding-top:8px;">
+                    <div style="font-weight:600;margin-bottom:6px">Custom range</div>
+                    <input type="date" id="custom-start" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" />
+                    <input type="date" id="custom-end" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" />
+                    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="ghost-button" id="apply-custom-range">Apply</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dropdown">
+              <button type="button" class="ghost-button" id="report-group-toggle">Groups ▾</button>
+              <div id="report-group-menu" class="dropdown-menu" style="display:none;max-height:340px;overflow:auto;">
+                <input placeholder="Search groups" class="filter-search" id="group-search" />
+                <div id="report-group-filters" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;min-width:220px;"></div>
+              </div>
+            </div>
+
+            <div class="dropdown">
+              <button type="button" class="ghost-button" id="report-columns-toggle">Columns ▾</button>
+              <div id="report-columns-menu" class="dropdown-menu" style="display:none;max-height:320px;overflow:auto;min-width:200px;">
+                <div style="padding:6px;">
+                  <div style="font-weight:600;margin-bottom:6px">Columns</div>
+                  <div id="report-columns-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+                    <button class="ghost-button" id="columns-select-all">Select all</button>
+                    <button class="ghost-button" id="columns-select-none">Clear</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dropdown">
+              <button type="button" class="ghost-button" id="report-export-toggle">Export ▾</button>
+              <div id="report-export-menu" class="dropdown-menu" style="display:none;min-width:160px;">
+                <button type="button" class="ghost-button" data-export="excel" style="display:block;width:100%;text-align:left;padding:8px 10px;border-radius:6px;">Export Excel</button>
+                <button type="button" class="ghost-button" data-export="print" style="display:block;width:100%;text-align:left;padding:8px 10px;border-radius:6px;">Print</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            <h1 id="report-title" style="margin:0;font-size:2rem;line-height:1;">Current Stock Report</h1>
+            <div id="report-range-top" style="color:var(--muted);font-size:0.95rem;margin-top:6px;"></div>
+          </div>
+
+          <div class="report-controls-right">
+            <button type="button" class="ghost-button" id="report-close" aria-label="Close report">Close</button>
+          </div>
+        </div>
+
+        <section style="margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;">
+          <div style="flex:1;min-width:220px;text-align:center;">
+            <h3 id="report-total-items" style="margin:0">Total Items: 0</h3>
+            <p id="report-total-valuation" style="margin:2px 0 0 0;color:var(--muted);">Total Valuation: 0</p>
+          </div>
+        </section>
+
+        <section id="report-content">
+          <!-- Groups and item lists will be injected here -->
+        </section>
+        <div id="report-generated" style="color:var(--muted);font-size:0.95rem;margin-top:12px;text-align:center"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/reports.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Debug Avg Price</title>
+  <style>body{font-family:Segoe UI,Arial;padding:16px}pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px}</style>
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <h1>Average Price Debug</h1>
+  <div id="output">Loading...</div>
+  <script>
+  const dbName = 'inventory-system';
+  const dbVersion = 6;
+  const out = document.getElementById('output');
+  const normalize = (v) => String(v || '').trim().toLowerCase();
+
+  function openDb(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(dbName, dbVersion);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onupgradeneeded = () => { /* ignore */ };
+    });
+  }
+
+  async function getAll(store){
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly');
+      const s = tx.objectStore(store);
+      const r = s.getAll();
+      r.onsuccess = () => resolve(r.result || []);
+      r.onerror = () => reject(r.error);
+    });
+  }
+
+  (async function(){
+    try{
+      const [items, stockIn] = await Promise.all([getAll('items'), getAll('stockIn')]);
+      const itemMap = new Map();
+      items.forEach(it => {
+        const key = (String(it.id||'').trim()) || normalize(it.name||'');
+        itemMap.set(key, { id: it.id, name: it.name, openingQty: Number(it.quantity||0), openingPrice: it.openingPrice });
+      });
+
+      // derive firstPrice from stockIn (first non-zero per-unit)
+      const firstPrice = new Map();
+      for(const rec of (stockIn||[])){
+        const voucherItems = Array.isArray(rec.items) && rec.items.length ? rec.items : [{ itemId: String(rec.item||''), itemName: String(rec.item||''), quantity: Number(rec.quantity||0), price: Number(rec.price||0), amount: Number(rec.amount||0) }];
+        for(const line of voucherItems){
+          const qty = Number(line.quantity||0);
+          const priceVal = Number(line.price||0);
+          const derived = priceVal > 0 ? priceVal : (qty>0 && Number(line.amount)?(Number(line.amount)/qty):0);
+          const key = (String(line.itemId||'').trim()) || normalize(line.itemName||'');
+          if(!key) continue;
+          if(!firstPrice.has(key) && derived>0) firstPrice.set(key, derived);
+        }
+      }
+
+      // build totals using canonical keys
+      const totals = new Map();
+      // add opening balances using firstPrice fallback
+      for(const [key, info] of itemMap.entries()){
+        const qty = Number(info.openingQty||0);
+        let price = Number(info.openingPrice||0) || Number(firstPrice.get(key) || 0);
+        if(qty>0 && price>0){
+          totals.set(key, { quantity: qty, amount: qty*price, contributions: [{type:'opening', qty, price, amount:qty*price}] });
+        }
+      }
+
+      // add stockIns
+      for(const rec of (stockIn||[])){
+        const voucherItems = Array.isArray(rec.items) && rec.items.length ? rec.items : [{ itemId: String(rec.item||''), itemName: String(rec.item||''), quantity: Number(rec.quantity||0), price: Number(rec.price||0), amount: Number(rec.amount||0) }];
+        for(const line of voucherItems){
+          const qty = Number(line.quantity||0);
+          const pricePerUnit = Number(line.price||0);
+          const amount = pricePerUnit>0 ? qty*pricePerUnit : (Number(line.amount||0));
+          const key = (String(line.itemId||'').trim()) || normalize(line.itemName||'');
+          if(!key) continue;
+          const cur = totals.get(key) || { quantity:0, amount:0, contributions: [] };
+          cur.quantity += qty;
+          cur.amount += Number(amount||0);
+          cur.contributions.push({type:'stockin', qty, pricePerUnit, amount:Number(amount||0), voucherId: rec.id});
+          totals.set(key, cur);
+        }
+      }
+
+      // render results for Rice-like items
+      const rows = [];
+      for(const [key, val] of totals.entries()){
+        const itemRef = itemMap.get(key) || { id:key, name:key };
+        const avg = val.quantity>0 ? (val.amount/val.quantity) : 0;
+        rows.push({ key, id:itemRef.id, name:itemRef.name, qty: val.quantity, amount: val.amount, avg, contributions: val.contributions });
+      }
+
+      // also include items with zero totals (to show opening qty that had no price)
+      for(const [k, info] of itemMap.entries()){
+        if(!totals.has(k)){
+          rows.push({ key:k, id:info.id, name:info.name, qty: Number(info.openingQty||0), amount:0, avg:0, contributions: [] });
+        }
+      }
+
+      rows.sort((a,b)=>String(a.name||a.key).localeCompare(String(b.name||b.key)));
+
+      // output as table and detailed JSON
+      let html = '<h2>Inventory Items (raw)</h2>';
+      if((items||[]).length===0) html += '<p><em>No items found.</em></p>';
+      else{
+        html += '<pre>'+JSON.stringify(items,null,2)+'</pre>';
+      }
+
+      html += '<h2>Stock-In Vouchers</h2>';
+      if((stockIn||[]).length===0) html += '<p><em>No stockIn records found.</em></p>';
+      else{
+        html += '<pre>'+JSON.stringify(stockIn,null,2)+'</pre>';
+      }
+
+      html += '<h2>Computed Totals & Averages</h2>';
+      html += '<table><thead><tr><th>Key</th><th>ID</th><th>Name</th><th>Total Qty</th><th>Total Amount</th><th>Avg</th></tr></thead><tbody>';
+      for(const r of rows){
+        html += `<tr><td>${r.key}</td><td>${r.id||''}</td><td>${r.name||''}</td><td>${r.qty}</td><td>${r.amount}</td><td>${Number.isFinite(r.avg)?r.avg.toFixed(4):''}</td></tr>`;
+      }
+      html += '</tbody></table>';
+
+      html += '<h2>Per-item contributions (detailed)</h2>';
+      for(const r of rows){
+        html += `<h3>${r.name} (${r.key}) — Qty=${r.qty} Avg=${Number.isFinite(r.avg)?r.avg.toFixed(4):''}</h3>`;
+        if(r.contributions.length===0) html += '<p><em>No contributions recorded</em></p>';
+        else{
+          html += '<table><thead><tr><th>Type</th><th>Qty</th><th>Price</th><th>Amount</th><th>VoucherId</th></tr></thead><tbody>';
+          r.contributions.forEach(c => {
+            html += `<tr><td>${c.type}</td><td>${c.qty}</td><td>${c.pricePerUnit||c.price||''}</td><td>${c.amount}</td><td>${c.voucherId||''}</td></tr>`;
+          });
+          html += '</tbody></table>';
+        }
+      }
+
+      out.innerHTML = html;
+    }catch(err){
+      out.innerHTML = '<pre>Error: '+String(err)+"\nOpen the app over http://localhost:8000 and try again."+'</pre>';
+    }
+  })();
+  </script>
+</body>
+</html>

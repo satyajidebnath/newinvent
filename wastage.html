@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Wastage</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page inventory-page inventory-voucher-page">
+    <section class="hero inventory-hero card">
+      <div class="hero-copy">
+        <p class="eyebrow">Wastage</p>
+        <h1>Wastage Voucher Entry</h1>
+        <p>Create wastage vouchers and track them below.</p>
+      </div>
+      <div class="inventory-actions">
+        <button type="button" class="action-button action-primary" id="open-voucher-entry">Open Entry Form</button>
+        <button type="button" class="action-button" id="open-other-wastage-entry">Other Wastage</button>
+      </div>
+    </section>
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2>Wastage Vouchers</h2>
+          <p class="section-note">All saved wastage vouchers are listed here.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Verified By</th>
+              <th>Items</th>
+              <th>Total Amount</th>
+              <th>Reason</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="wastage-table"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="voucher-entry-modal" hidden>
+    <div class="modal-card card voucher-view-card voucher-entry-card" role="dialog" aria-modal="true" aria-labelledby="voucher-form-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="voucher-form-title">New wastage voucher</h2>
+          <p class="section-note" id="voucher-form-note">Create a wastage voucher and reduce stock at the same time.</p>
+        </div>
+        <button type="button" class="ghost-button" id="close-voucher-entry">Close</button>
+      </div>
+
+      <form id="voucher-form" class="stack">
+        <input type="hidden" id="voucher-id">
+
+        <div class="voucher-meta-grid">
+          <label>
+            Date
+            <input type="date" id="voucher-date" required>
+          </label>
+          <label>
+            Verified By
+            <input type="text" id="voucher-verified-by" placeholder="Verified by" required>
+          </label>
+        </div>
+
+        <div class="panel-header voucher-section-header">
+          <div>
+            <h2>Voucher items</h2>
+            <p class="section-note">Items are selected from inventory. Provide reason for wastage if any.</p>
+          </div>
+          <button type="button" class="action-button" id="add-voucher-item">+ Add Item</button>
+        </div>
+
+        <div class="voucher-items" id="voucher-items"></div>
+
+        <div class="voucher-summary">
+          <label>
+            Total Amount
+            <input type="number" id="voucher-total-amount" readonly>
+          </label>
+        </div>
+
+        <div class="builder-actions">
+          <button type="button" class="action-button" id="add-voucher-item-bottom">+ Add Item</button>
+          <button type="button" class="action-button" id="cancel-voucher-edit" hidden>Cancel Edit</button>
+          <button type="reset" class="action-button" id="reset-voucher">Clear Form</button>
+          <button type="submit" class="action-button action-primary" id="save-voucher">Save Voucher</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="voucher-view-modal" hidden>
+    <div class="modal-card card voucher-view-card" role="dialog" aria-modal="true" aria-labelledby="voucher-view-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="voucher-view-title">Voucher details</h2>
+          <p class="section-note" id="voucher-view-hint"></p>
+        </div>
+        <button type="button" class="ghost-button" id="close-voucher-view">Close</button>
+      </div>
+      <div id="voucher-view-body" class="voucher-view-body"></div>
+    </div>
+  </div>
+
+  <!-- Other wastage modal -->
+  <div class="modal-backdrop" id="other-wastage-modal" hidden>
+    <div class="modal-card card voucher-entry-card" role="dialog" aria-modal="true" aria-labelledby="other-wastage-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="other-wastage-title">Other wastage entry</h2>
+          <p class="section-note">Log wastage for non-inventory items.</p>
+        </div>
+        <button type="button" class="ghost-button" id="close-other-wastage">Close</button>
+      </div>
+      <form id="other-wastage-form" class="stack">
+        <div class="voucher-meta-grid">
+          <label>
+            Date
+            <input type="date" id="other-wastage-date" required>
+          </label>
+          <label>
+            Verified By
+            <input type="text" id="other-wastage-verified-by" placeholder="Verified by" required>
+          </label>
+        </div>
+        <div class="panel-header voucher-section-header">
+          <div>
+            <h2>Other wastage items</h2>
+            <p class="section-note">Add items that are not part of inventory.</p>
+          </div>
+          <button type="button" class="action-button" id="other-add-item">+ Add Item</button>
+        </div>
+        <div class="voucher-items" id="other-wastage-items">
+          <div class="voucher-item-row other-wastage-row" hidden id="other-wastage-row-template" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input type="text" name="other_item_name[]" class="other-item-name" placeholder="Item name" required style="flex:1;min-width:160px;padding:6px">
+            <input type="number" name="other_qty[]" class="other-qty" min="0" step="0.01" placeholder="Qty" required style="width:90px;padding:6px">
+            <input type="text" name="other_unit[]" class="other-unit" placeholder="Unit" style="width:90px;padding:6px">
+            <input type="number" name="other_amount[]" class="other-amount" min="0" step="0.01" placeholder="Amount" style="width:110px;padding:6px">
+            <input type="text" name="other_reason[]" class="other-reason" placeholder="Reason" style="flex:1;min-width:140px;padding:6px">
+            <button type="button" class="ghost-button remove-other-item" style="margin-left:4px">Remove</button>
+          </div>
+        </div>
+        <div class="voucher-summary">
+          <label>
+            Total Amount
+            <input type="number" id="other-wastage-total" readonly>
+          </label>
+        </div>
+        <div class="builder-actions">
+          <button type="reset" class="action-button">Clear</button>
+          <button type="submit" class="action-button action-primary">Save Other Wastage</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/wastage.js"></script>
+
+</body>
+</html>

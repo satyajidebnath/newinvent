@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Manage Record</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page settings-page">
+    <section class="hero inventory-hero card">
+      <div class="hero-copy">
+        <p class="eyebrow" id="record-mode">Manage Record</p>
+        <h1 id="record-title">Loading record...</h1>
+        <p id="record-hint">Open a record to edit or delete it.</p>
+      </div>
+      <div class="inventory-actions">
+        <a class="action-link" href="settings.html">Back to Settings</a>
+      </div>
+    </section>
+
+    <section class="card section-gap" id="record-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="record-panel-title">Record details</h2>
+          <p class="section-note" id="record-panel-note"></p>
+        </div>
+      </div>
+
+      <form id="record-form" class="stack">
+        <div id="record-fields" class="modal-fields"></div>
+        <div class="builder-actions">
+          <a class="action-button" id="secondary-action" href="settings.html">Cancel</a>
+          <button type="submit" class="action-button action-primary" id="save-record">Save Changes</button>
+          <button type="button" class="action-button is-danger" id="delete-record">Delete Record</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/manage-record.js"></script>
+</body>
+</html>

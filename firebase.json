@@ -1,0 +1,25 @@
+{
+  "hosting": {
+    "site": "inventory-4efa6",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/firestore.rules",
+      "**/firestore.indexes.json"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css|html|ico|png|jpg|svg|woff2)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory Pro — Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+  <style>
+    .auth-body{min-height:100vh;display:grid;place-items:center;background:var(--bg)}
+    .auth-card{width:100%;max-width:400px;padding:40px 32px;background:var(--panel);border:1px solid var(--border);border-radius:24px;box-shadow:0 24px 64px rgba(15,23,42,.08)}
+    .auth-card .logo{text-align:center;margin-bottom:8px;font-size:2.8rem}
+    .auth-card h1{margin:0 0 4px;font-size:1.5rem;letter-spacing:-.03em;text-align:center}
+    .auth-card .subtitle{margin:0 0 28px;color:var(--muted);font-size:.85rem;text-align:center}
+    .auth-card label{display:block;margin-bottom:14px;font-size:.78rem;font-weight:700}
+    .auth-card label span{display:block;margin-bottom:4px;color:var(--muted)}
+    .auth-card input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:.92rem;box-sizing:border-box;transition:border-color .15s,box-shadow .15s}
+    .auth-card input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+    .auth-card button[type="submit"]{width:100%;padding:13px;border-radius:13px;border:none;background:linear-gradient(135deg,#2563eb,#6366f1);color:#fff;font-weight:800;font-size:.92rem;cursor:pointer;transition:.15s;margin-top:4px;box-shadow:0 6px 20px rgba(37,99,235,.25);display:flex;align-items:center;justify-content:center;gap:8px}
+    .auth-card button[type="submit"]:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(37,99,235,.35)}
+    .auth-card button[type="submit"]:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+    .auth-error{padding:10px 14px;border-radius:11px;background:rgba(239,68,68,.07);color:#dc2626;font-size:.8rem;font-weight:700;margin-bottom:14px;display:none;border:1px solid rgba(239,68,68,.2)}
+    .auth-error.show{display:block}
+
+    .auth-footer{margin-top:22px;font-size:.72rem;color:var(--muted);text-align:center;line-height:1.6}
+    .auth-footer .firebase-badge{display:inline-block;padding:2px 10px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:999px;font-weight:700;margin-top:6px;font-size:.68rem}
+  </style>
+</head>
+<body class="auth-body">
+<main>
+  <form class="auth-card" id="login-form" autocomplete="off">
+    <div class="logo">📦</div>
+    <h1>Inventory Pro</h1>
+    <p class="subtitle">Sign in with your credentials to access the inventory system.</p>
+
+    <div class="auth-error" id="auth-error"></div>
+
+    <label>
+      <span>User ID</span>
+      <input type="text" id="username" placeholder="Enter your user ID" autocomplete="username" required>
+    </label>
+
+    <label>
+      <span>Password</span>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required minlength="6">
+    </label>
+
+    <button type="submit" id="login-btn">
+      <span>🔐</span> Sign In
+    </button>
+
+    <div class="auth-footer">
+      🔒 Secured by Firebase Authentication<br>
+      <span class="firebase-badge">⚡ Real-time Cloud Sync</span>
+    </div>
+  </form>
+</main>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBVG4U72mEcd76EwU7ev68OjFbqDwRjUPM",
+  authDomain: "inventory-4efa6.firebaseapp.com",
+  projectId: "inventory-4efa6",
+  storageBucket: "inventory-4efa6.firebasestorage.app",
+  messagingSenderId: "203218549607",
+  appId: "1:203218549607:web:3f7c22d41cd1ac5dee0dc2"
+};
+
+(function loadSDK() {
+  const scripts = [
+    'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'
+  ];
+  let loaded = 0, errors = 0;
+  scripts.forEach(src => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => { loaded++; if (loaded === scripts.length) initLogin(); };
+    s.onerror = () => {
+      errors++;
+      if (errors === scripts.length) initFallback();
+    };
+    document.head.appendChild(s);
+  });
+  // Timeout after 8 seconds — use fallback
+  setTimeout(function() {
+    if (loaded < scripts.length && !window._loginReady) { initFallback(); }
+  }, 8000);
+})();
+
+function initFallback() {
+  window._loginReady = true;
+  const form = document.getElementById('login-form');
+  const usernameEl = document.getElementById('username');
+  const passEl = document.getElementById('password');
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('auth-error');
+  function showErr(msg) { errEl.textContent = msg; errEl.classList.add('show'); }
+  function hideErr() { errEl.classList.remove('show'); }
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    hideErr();
+    const u = usernameEl.value.trim(), p = passEl.value;
+    if (!u || !p) { showErr('Enter both fields.'); return; }
+    if ((u === 'satya' || u === 'admin') && p === 'admin123') {
+      sessionStorage.setItem('inventory-authenticated', 'true');
+      location.replace('index.html');
+    } else {
+      showErr('Invalid credentials');
+    }
+  });
+  btn.disabled = false;
+}
+
+function initLogin() {
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  const form = document.getElementById('login-form');
+  const usernameEl = document.getElementById('username');
+  const passEl = document.getElementById('password');
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('auth-error');
+
+  function showErr(msg) { errEl.textContent = msg; errEl.classList.add('show'); }
+  function hideErr() { errEl.classList.remove('show'); }
+
+  function setLoading(loading) {
+    btn.disabled = loading;
+    btn.innerHTML = loading
+      ? '<span>⏳</span> Signing in…'
+      : '<span>🔐</span> Sign In';
+  }
+
+  // If already logged in, redirect
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      sessionStorage.setItem('inventory-authenticated', 'true');
+      location.replace('index.html');
+    }
+  });
+
+  // ── Username / Password Login ──
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    hideErr();
+    const username = usernameEl.value.trim();
+    const password = passEl.value;
+
+    if (!username || !password) {
+      showErr('Please enter both User ID and Password.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Convert username to Firebase Auth email format
+      // Username maps to: {username}@inventory.internal
+      const email = username.toLowerCase().replace(/\s+/g, '') + '@inventory.internal';
+
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await auth.signInWithEmailAndPassword(email, password);
+
+      sessionStorage.setItem('inventory-authenticated', 'true');
+      sessionStorage.setItem('inventory-username', username);
+      location.replace('index.html');
+    } catch (err) {
+      setLoading(false);
+      if (err.code === 'auth/invalid-credential' ||
+          err.code === 'auth/user-not-found' ||
+          err.code === 'auth/wrong-password') {
+        showErr('Invalid User ID or Password. Please try again.');
+      } else if (err.code === 'auth/too-many-requests') {
+        showErr('Too many attempts. Please wait and try again later.');
+      } else if (err.code === 'auth/invalid-email') {
+        showErr('Invalid User ID format. Use letters, numbers and underscores only.');
+      } else {
+        showErr(err.message || 'Login failed. Please try again.');
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

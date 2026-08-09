@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requisition - Inventory System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <style>
+    .requisition-rows { display:flex;flex-direction:column;gap:8px;margin-top:12px }
+    .requisition-row { display:grid;grid-template-columns: 1fr 80px 120px 100px 40px;gap:8px;align-items:center;padding:8px;border-radius:6px;background:var(--panel);border:1px solid rgba(0,0,0,0.04) }
+    .requisition-row .item-name { font-weight:600 }
+    .requisition-row .small { font-size:0.9rem;color:var(--muted) }
+    .requisition-controls { display:flex;gap:8px;align-items:center }
+    .group-block { margin-top:12px;border:1px dashed var(--border);padding:8px;border-radius:8px }
+    .group-title { font-weight:700;margin-bottom:6px;font-size:1.05rem }
+    .voucher-item-option { width:100%;text-align:left;padding:8px;border-bottom:1px solid rgba(0,0,0,0.04);background:transparent }
+    /* Center all cells in data tables so inline PO rows match centered headers */
+    .data-table td { text-align:center; }
+  </style>
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="container page inventory-page inventory-voucher-page">
+
+    <section class="card section-gap">
+      <div class="panel-header">
+        <div>
+          <h2>Purchase Orders</h2>
+          <p class="section-note">Saved purchase order vouchers</p>
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+          <button id="po-new" class="action-button">+ New PO</button>
+          <input id="po-search" type="search" placeholder="Search POs..." style="padding:8px;border-radius:6px;border:1px solid var(--border);width:220px">
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div style="position:relative">
+          <button type="button" class="ghost-button" id="po-date-filter-btn">Date ▾</button>
+          <div id="po-date-filter-panel" class="dropdown-menu" style="display:none;min-width:260px;position:absolute;right:0;margin-top:6px;z-index:999;padding:8px;">
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                          <button class="ghost-button" data-range="today" style="text-align:left">Today</button>
+                          <button class="ghost-button" data-range="yesterday" style="text-align:left">Yesterday</button>
+                          <button class="ghost-button" data-range="7days" style="text-align:left">Last 7 days</button>
+                          <button class="ghost-button" data-range="thismonth" style="text-align:left">This month</button>
+                          <button class="ghost-button" data-range="lastmonth" style="text-align:left">Last month</button>
+                          <button class="ghost-button" data-range="thisyear" style="text-align:left">This year</button>
+                          <button class="ghost-button" data-range="lastyear" style="text-align:left">Last year</button>
+                          <button class="ghost-button" data-range="all" style="text-align:left">All time</button>
+                          <div style="border-top:1px solid var(--border);padding-top:8px;">
+                            <div style="font-weight:600;margin-bottom:6px">Custom range</div>
+                            <input type="date" id="po-custom-start" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" />
+                            <input type="date" id="po-custom-end" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" />
+                            <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="ghost-button" id="po-apply-custom-range">Apply</button></div>
+                          </div>
+                        </div>
+                      </div>
+        </div>
+
+        <div style="position:relative">
+          <button type="button" class="ghost-button" id="po-export-btn">Export ▾</button>
+          <div id="po-export-panel" style="position:absolute;right:0;margin-top:6px;background:var(--panel);border:1px solid var(--border);padding:8px;border-radius:6px;display:none;z-index:999">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button type="button" id="po-export-csv" class="action-button">Export CSV</button>
+              <button type="button" id="po-export-print" class="action-button">Print</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="list-summary" style="margin-left:auto;color:var(--muted);font-size:0.95rem">Date range: All time</div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" style="text-align:center">
+          <thead>
+            <tr>
+              <th style="text-align:center">Date</th>
+              <th style="text-align:center">Group</th>
+              <th style="text-align:center">Items</th>
+              <th style="text-align:center">Quantity</th>
+              <th style="text-align:center">Supplier</th>
+              <th style="text-align:center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inline-po-list-body"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:12px">
+        <button id="po-load-more" class="action-button" style="display:none">Load more</button>
+      </div>
+    </section>
+
+  <div class="modal-backdrop" id="po-list-modal" hidden>
+    <div class="modal-card card" role="dialog" aria-modal="true">
+        <div class="panel-header">
+          <div>
+            <h2>Purchase Orders</h2>
+            <p class="section-note">Saved purchase order vouchers</p>
+          </div>
+          <button type="button" class="ghost-button" id="close-po-list">Close</button>
+        </div>
+        <div style="padding:12px;">
+          <div style="height:8px"></div>
+          <div class="table-wrap">
+            <table class="data-table" style="text-align:center">
+              <thead><tr><th style="text-align:center">Date</th><th style="text-align:center">Group</th><th style="text-align:center">Items</th><th style="text-align:center">Total Qty</th><th style="text-align:center">Actions</th></tr></thead>
+              <tbody id="po-list-body"></tbody>
+            </table>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- PO entry modal -->
+  <div class="modal-backdrop" id="po-entry-modal" hidden>
+    <div class="modal-card card" role="dialog" aria-modal="true">
+        <div class="panel-header">
+          <div>
+            <h2 id="po-entry-title">New Purchase Order</h2>
+            <p class="section-note">Create or edit a purchase order voucher</p>
+          </div>
+          <button type="button" class="ghost-button" id="close-po-entry">Close</button>
+        </div>
+        <form id="po-entry-form" style="padding:12px;">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+            <label style="flex:1">Group<select id="po-group" required style="width:100%"></select></label>
+            <div style="display:flex;flex-direction:column;align-items:flex-start;">
+              <label style="margin-bottom:4px">Supplier</label>
+              <select id="po-supplier" style="width:180px"><option value="">Select supplier</option></select>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-start;">
+              <label style="margin-bottom:4px">Date</label>
+              <input type="date" id="po-entry-date" required>
+            </div>
+          </div>
+          <div id="po-entry-items"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <div id="po-entry-summary" style="font-weight:700"></div>
+            <div>
+              <button type="button" id="po-add-item" class="action-button">+ Add Item</button>
+              <button type="submit" class="action-button action-primary">Save PO</button>
+            </div>
+          </div>
+        </form>
+    </div>
+  </div>
+
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/requisition.js"></script>
+</body>
+</html>

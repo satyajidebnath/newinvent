@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Inventory</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+  <main class="container page inventory-page">
+
+    <section class="card section-gap inventory-filter-card">
+      <div class="inventory-filters">
+        <label class="filter-search">
+          Search
+          <input type="search" id="filter-search" placeholder="Search items, group, category...">
+        </label>
+        <label>
+          Filter by group
+          <select id="filter-category"></select>
+        </label>
+        <label class="inline-check filter-low-stock">
+          <input type="checkbox" id="filter-low-stock">
+          Show only low stock items
+        </label>
+      </div>
+    </section>
+
+    <section class="card section-gap" id="inventory-list">
+      <h2>Inventory List</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>Item</th><th>Group</th><th>Category</th><th>Expiry</th><th>Quantity</th><th>Unit</th><th>Reorder</th><th>Status</th><th>Avg Price</th><th>Last Price</th></tr>
+        </thead>
+        <tbody id="inventory-table"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/inventory.js"></script>
+</body>
+</html>

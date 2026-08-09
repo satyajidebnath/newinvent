@@ -1,0 +1,1563 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Master Report</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, #eef4ff), var(--bg)); }
+    .page-wrap { max-width: 1440px; margin: 18px auto; padding: 0 18px 28px; }
+    .report-shell { display: grid; gap: 16px; }
+    .top-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .left-actions, .right-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .dropdown { position: relative; }
+    .dropdown-menu {
+      display: none;
+      position: fixed;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      z-index: 20000;
+      min-width: 280px;
+    }
+    .dropdown-menu button,
+    .dropdown-menu .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: color-mix(in srgb, var(--panel) 90%, #ffffff);
+      color: var(--text);
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .dropdown-menu button:hover {
+      background: color-mix(in srgb, var(--panel) 80%, var(--accent) 20%);
+      border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+      transform: translateY(-1px);
+    }
+    .dropdown-menu .menu-item { display:block; box-sizing:border-box; }
+    .dropdown-menu .menu-item:hover { background: color-mix(in srgb, var(--panel) 70%, var(--accent) 30%); }
+    .top-actions .ghost-button {
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel) 96%, #ffffff);
+      border-radius: 12px;
+      box-shadow: var(--shadow-soft);
+      min-height: 42px;
+      padding: 0 14px;
+      font-weight: 600;
+    }
+    .top-actions .ghost-button:hover { border-color: var(--accent); }
+    .top-actions .dropdown > .ghost-button::after { content: " ▾"; opacity: .75; }
+    .top-actions .dropdown > .ghost-button {
+      min-width: 132px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dropdown-menu::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 18px;
+      width: 14px;
+      height: 14px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      border-top: 1px solid var(--border);
+      transform: rotate(45deg);
+    }
+    .date-grid { display:grid; gap:8px; }
+    #report-menu .date-grid { gap: 10px; }
+    #group-list .filter-item {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel) 94%, #ffffff);
+    }
+    #group-list .filter-item:hover { border-color: var(--accent); }
+    #group-list .filter-item input { transform: scale(1.05); }
+    .date-grid input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .report-title-row {
+      display:block;
+      text-align:center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 2px;
+    }
+    .report-title-row h1 { margin:0; font-size:1.85rem; line-height:1.1; letter-spacing:-0.02em; }
+    .report-range-top { color:var(--muted); margin-top:6px; font-size:0.95rem; text-align:center; }
+    .report-subtitle { color:var(--muted); margin-top:6px; max-width: 72ch; }
+    .summary-grid {
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .summary-card {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, #fff), var(--panel));
+      border: 1px solid color-mix(in srgb, var(--border) 78%, #d7e3ff);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      box-shadow: var(--shadow-soft);
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .summary-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #22c55e));
+    }
+    .summary-label { color:var(--muted); font-size:0.82rem; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em; }
+    .summary-value { font-size:1.18rem; font-weight:850; word-break:break-word; line-height:1.15; }
+    .summary-note { color:var(--muted); font-size:0.84rem; margin-top:6px; }
+    .report-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+    }
+    .report-content { display:grid; gap:14px; }
+    .report-section-title { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .report-section-title h2, .report-section-title h3 { margin:0; }
+    .report-section {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, #fff), var(--panel));
+      box-shadow: var(--shadow-soft);
+      overflow:hidden;
+    }
+    .report-section-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel) 88%, #eef4ff);
+    }
+    .report-section-index {
+      width: 34px; height: 34px; border-radius: 999px;
+      display:inline-flex; align-items:center; justify-content:center;
+      font-weight:800; color:var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      flex: 0 0 auto;
+    }
+    .report-section-body { padding: 14px 16px 16px; }
+    .section-summary-strip {
+      display:grid; gap:10px; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 12px;
+    }
+    .mini-stat {
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      background: color-mix(in srgb, var(--panel) 94%, #fff);
+    }
+    .mini-stat .label { font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+    .mini-stat .value { margin-top:4px; font-size:1rem; font-weight:800; }
+    .table-wrap { overflow:auto; border-radius: 10px; border: 1px solid var(--border); }
+    table.master-table { width:100%; border-collapse:collapse; background:var(--panel); }
+    table.master-table th, table.master-table td { padding:10px 10px; border-bottom:1px solid var(--border); vertical-align:top; text-align:center; }
+    table.master-table th { background: color-mix(in srgb, var(--panel) 84%, #eaf1ff); font-weight:700; position:sticky; top:0; z-index:1; }
+    table.master-table tbody tr:hover { background: color-mix(in srgb, var(--panel) 88%, #ffffff); }
+    .muted { color: var(--muted); }
+    .chip { display:inline-block; padding:4px 8px; border-radius:999px; font-size:0.82rem; font-weight:700; }
+    .chip-ok { background: rgba(34,197,94,.12); color:#16a34a; }
+    .chip-low { background: rgba(245,158,11,.12); color:#b45309; }
+    .chip-out { background: rgba(239,68,68,.12); color:#dc2626; }
+    .group-block { display:grid; gap:12px; }
+    .group-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: color-mix(in srgb, var(--panel) 95%, #fff); }
+    .group-card h3 { margin: 0 0 6px 0; }
+    .empty-state { padding: 18px; text-align:center; color:var(--muted); border:1px dashed var(--border); border-radius:12px; background: color-mix(in srgb, var(--panel) 94%, #fff); }
+    .status-bar { color:var(--muted); font-size:0.92rem; }
+    @media (max-width: 1200px) { .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .section-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media print {
+      .topbar, .top-actions, .status-bar { display:none !important; }
+      .page-wrap { margin:0; padding:0; max-width:none; }
+      .report-panel, .summary-card, .group-card { box-shadow:none !important; }
+      .dropdown-menu { display:none !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav"></nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="report-shell">
+      <div class="top-actions">
+        <div class="left-actions">
+          <div class="dropdown">
+            <button type="button" class="ghost-button" id="date-toggle">Date ▾</button>
+            <div id="date-menu" class="dropdown-menu" aria-hidden="true">
+              <div class="date-grid">
+                <button type="button" data-range="today">Today</button>
+                <button type="button" data-range="yesterday">Yesterday</button>
+                <button type="button" data-range="7days">Last 7 days</button>
+                <button type="button" data-range="thismonth">This month</button>
+                <button type="button" data-range="lastmonth">Last month</button>
+                <button type="button" data-range="thisyear">This year</button>
+                <button type="button" data-range="lastyear">Last year</button>
+                <button type="button" data-range="all">All time</button>
+                <div style="border-top:1px solid var(--border);padding-top:8px;">
+                  <div style="font-weight:700;margin-bottom:6px;">Custom range</div>
+                  <input type="date" id="custom-start">
+                  <input type="date" id="custom-end">
+                  <button type="button" id="apply-custom-range" style="margin-top:8px;">Apply range</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dropdown">
+            <button type="button" class="ghost-button" id="report-toggle">Groups ▾</button>
+            <div id="report-menu" class="dropdown-menu" aria-hidden="true" style="min-width:260px;">
+              <div style="display:flex;gap:8px;justify-content:space-between;margin-bottom:8px;">
+                <button type="button" id="groups-select-all">Select all</button>
+                <button type="button" id="groups-select-none">Clear</button>
+              </div>
+              <div id="group-list" class="date-grid"></div>
+            </div>
+          </div>
+
+          <div class="dropdown">
+            <button type="button" class="ghost-button" id="export-toggle">Export ▾</button>
+            <div id="export-menu" class="dropdown-menu" aria-hidden="true" style="min-width:170px;">
+              <div class="date-grid">
+                <button type="button" data-export="excel">Export Excel</button>
+                <button type="button" data-export="print">Print</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-actions">
+          <a class="ghost-button" href="reports.html">Back to Reports</a>
+        </div>
+      </div>
+
+      <section class="report-panel">
+        <div class="report-title-row">
+          <div>
+            <h1 id="report-title">Stock Details Report</h1>
+            <div class="report-subtitle" id="report-subtitle"></div>
+            <div class="report-range-top" id="report-range-top"></div>
+          </div>
+          <div style="text-align:right;">
+          </div>
+        </div>
+
+        <div id="summary-grid" class="summary-grid"></div>
+
+        <div id="report-export-area" style="margin-top:14px;display:grid;gap:14px;">
+          <div id="report-content" class="report-content"></div>
+        </div>
+
+        <div class="status-bar" id="generated-label" style="margin-top:14px;text-align:right;"></div>
+        <div class="status-bar" id="status-message" style="margin-top:12px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const refs = {
+        title: document.getElementById('report-title'),
+        subtitle: document.getElementById('report-subtitle'),
+        rangeTop: document.getElementById('report-range-top'),
+        summaryGrid: document.getElementById('summary-grid'),
+        generatedLabel: document.getElementById('generated-label'),
+        content: document.getElementById('report-content'),
+        status: document.getElementById('status-message'),
+        dateToggle: document.getElementById('date-toggle'),
+        dateMenu: document.getElementById('date-menu'),
+        reportToggle: document.getElementById('report-toggle'),
+        reportMenu: document.getElementById('report-menu'),
+        groupList: document.getElementById('group-list'),
+        groupsSelectAll: document.getElementById('groups-select-all'),
+        groupsSelectNone: document.getElementById('groups-select-none'),
+        exportToggle: document.getElementById('export-toggle'),
+        exportMenu: document.getElementById('export-menu'),
+        customStart: document.getElementById('custom-start'),
+        customEnd: document.getElementById('custom-end'),
+        applyCustomRange: document.getElementById('apply-custom-range'),
+      };
+
+      const state = {
+        range: computeRange('today'),
+        selectedGroups: new Set(),
+      };
+
+      let currentData = null;
+
+      const db = await openDb();
+
+      function openDb() {
+        return InventoryDB.open().then(async (opened) => {
+          await InventoryDB.seed(opened);
+          return opened;
+        });
+      }
+
+      function normalize(value) {
+        return String(value || '').trim().toLowerCase();
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        }[ch]));
+      }
+
+      function formatCurrency(value) {
+        return `₹${InventoryApp.formatNumber(Number(value || 0))}/-`;
+      }
+
+      function parseDate(value) {
+        if (!value) return null;
+        const direct = new Date(value);
+        if (!Number.isNaN(direct.getTime())) return direct;
+        const stripped = String(value).split(/[T\s]/)[0];
+        if (!stripped) return null;
+        const fallback = new Date(stripped);
+        return Number.isNaN(fallback.getTime()) ? null : fallback;
+      }
+
+      function parseVoucherDate(record) {
+        return parseDate(record?.date || record?.createdAt || record?.updatedAt || record?.voucherDate || '');
+      }
+
+      function isWithinRange(dateObj, start, end) {
+        if (!dateObj) return false;
+        const time = dateObj.getTime();
+        if (start && time < start.getTime()) return false;
+        if (end && time > end.getTime()) return false;
+        return true;
+      }
+
+      function computeRange(value) {
+        const now = new Date();
+        const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const endOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+        if (value === 'today') {
+          const start = startOfDay(now);
+          return { label: 'Today', start, end: endOfDay(now) };
+        }
+        if (value === 'yesterday') {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+          return { label: 'Yesterday', start: startOfDay(d), end: endOfDay(d) };
+        }
+        if (value === '7days') {
+          const end = endOfDay(now);
+          const start = new Date(end.getTime() - (6 * 24 * 60 * 60 * 1000));
+          start.setHours(0, 0, 0, 0);
+          return { label: 'Last 7 days', start, end };
+        }
+        if (value === 'thismonth') {
+          return {
+            label: 'This month',
+            start: new Date(now.getFullYear(), now.getMonth(), 1),
+            end: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999),
+          };
+        }
+        if (value === 'lastmonth') {
+          const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          return {
+            label: 'Last month',
+            start,
+            end: new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999),
+          };
+        }
+        if (value === 'thisyear') {
+          return {
+            label: 'This year',
+            start: new Date(now.getFullYear(), 0, 1),
+            end: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999),
+          };
+        }
+        if (value === 'lastyear') {
+          const year = now.getFullYear() - 1;
+          return {
+            label: 'Last year',
+            start: new Date(year, 0, 1),
+            end: new Date(year, 11, 31, 23, 59, 59, 999),
+          };
+        }
+        return { label: 'All time', start: null, end: null };
+      }
+
+      function formatRangeLabel(range) {
+        if (!range.start && !range.end) return 'All time';
+        const fmt = (d) => d ? d.toLocaleDateString() : '';
+        const today = new Date();
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+        const yesterdayStart = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate());
+        const isSameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        if (range.start && range.end && isSameDay(range.start, todayStart) && isSameDay(range.end, todayStart)) return `Today · ${fmt(range.start)}`;
+        if (range.start && range.end && isSameDay(range.start, yesterdayStart) && isSameDay(range.end, yesterdayStart)) return `Yesterday · ${fmt(range.start)}`;
+        if (range.start && range.end) return `${fmt(range.start)} to ${fmt(range.end)}`;
+        if (range.start) return `From ${fmt(range.start)}`;
+        return `Up to ${fmt(range.end)}`;
+      }
+
+      function formatGeneratedTimestamp(date = new Date()) {
+        try {
+          return date.toLocaleString();
+        } catch (err) {
+          return String(date);
+        }
+      }
+
+      function closeMenu(menu) {
+        if (!menu) return;
+        menu.style.display = 'none';
+        menu.dataset.open = 'false';
+        menu.setAttribute('aria-hidden', 'true');
+      }
+
+      function closeAllMenus() {
+        [refs.dateMenu, refs.reportMenu, refs.exportMenu].forEach(closeMenu);
+      }
+
+      function openMenu(menu, button) {
+        if (!menu || !button) return;
+        closeAllMenus();
+        const rect = button.getBoundingClientRect();
+        menu.style.display = 'block';
+        menu.dataset.open = 'true';
+        menu.setAttribute('aria-hidden', 'false');
+        const width = menu.offsetWidth || 240;
+        let left = rect.left;
+        if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+        if (left < 8) left = 8;
+        menu.style.left = `${left}px`;
+        menu.style.top = `${rect.bottom + 8}px`;
+      }
+
+      function parseLine(line) {
+        const name = line?.itemName || line?.name || line?.item || line?.product || line?.title || '';
+        const key = String(line?.itemId || line?.id || line?.item || name || '').trim() || normalize(name);
+        const qty = Number(line?.quantity ?? line?.qty ?? line?.adjustment ?? line?.received ?? 0) || 0;
+        const rate = Number(line?.priceIncl ?? line?.price ?? line?.rate ?? line?.unitPrice ?? 0) || 0;
+        const amount = Number(line?.amount ?? line?.total ?? (qty * rate) ?? 0) || 0;
+        return {
+          key,
+          name: name || key || '-',
+          unit: line?.unit || line?.uom || '',
+          qty,
+          rate,
+          amount,
+          reason: line?.reason || '',
+        };
+      }
+
+      function aggregateRecords(records, range) {
+        const map = new Map();
+        (records || []).forEach((record) => {
+          if (range && !isWithinRange(parseVoucherDate(record), range.start, range.end)) return;
+          const supplier = record?.supplier || record?.supplierName || record?.supplierId || '';
+          const issuedTo = record?.issuedTo || record?.requestedBy || record?.requestBy || record?.customer || record?.to || '';
+          const verifier = record?.verifiedBy || record?.checkedBy || '';
+          const receiver = record?.receivedBy || record?.received_by || record?.receiver || record?.receivedByName || '';
+          const items = Array.isArray(record?.items) ? record.items : [record];
+          items.forEach((item) => {
+            const line = parseLine(item);
+            if (!line.key) return;
+            const entry = map.get(line.key) || {
+              key: line.key,
+              name: line.name,
+              unit: line.unit,
+              qty: 0,
+              amount: 0,
+              suppliers: new Set(),
+              issuedTo: new Set(),
+              verifiers: new Set(),
+              receivers: new Set(),
+              reasons: new Set(),
+            };
+            entry.qty += line.qty;
+            entry.amount += line.amount;
+            if (line.unit && !entry.unit) entry.unit = line.unit;
+            if (supplier) entry.suppliers.add(String(supplier));
+            if (issuedTo) entry.issuedTo.add(String(issuedTo));
+            if (verifier) entry.verifiers.add(String(verifier));
+            if (receiver) entry.receivers.add(String(receiver));
+            if (line.reason) entry.reasons.add(String(line.reason));
+            map.set(line.key, entry);
+          });
+        });
+        return map;
+      }
+
+      function buildAveragePriceMap(stockInAll) {
+        const totals = new Map();
+        (stockInAll || []).forEach((record) => {
+          const items = Array.isArray(record.items) ? record.items : [record];
+          items.forEach((item) => {
+            const line = parseLine(item);
+            if (!line.key) return;
+            const entry = totals.get(line.key) || { qty: 0, amount: 0 };
+            entry.qty += line.qty;
+            entry.amount += (line.amount || (line.qty * line.rate) || 0);
+            totals.set(line.key, entry);
+          });
+        });
+        const averages = new Map();
+        totals.forEach((value, key) => {
+          averages.set(key, value.qty > 0 ? value.amount / value.qty : 0);
+        });
+        return averages;
+      }
+
+      function buildItemLookup(items) {
+        const byKey = new Map();
+        (items || []).forEach((item) => {
+          const key = String(item?.id || item?.itemId || item?.name || '').trim() || normalize(item?.name || '');
+          if (!key) return;
+          byKey.set(key, item);
+          byKey.set(normalize(item?.name || ''), item);
+        });
+        return byKey;
+      }
+
+      function buildCategoryResolver(categories) {
+        const byName = new Map();
+        (categories || []).forEach((category) => {
+          byName.set(normalize(category?.category || ''), category);
+        });
+        return (categoryName, itemGroup = '') => {
+          if (itemGroup) return itemGroup;
+          const category = byName.get(normalize(categoryName || ''));
+          return String(category?.parent || category?.category || '').trim() || '-';
+        };
+      }
+
+      function getStockDetailGroups(rows) {
+        const groups = new Set();
+        (rows || []).forEach((row) => {
+          if (row?.group) groups.add(String(row.group));
+        });
+        return Array.from(groups).sort((a, b) => a.localeCompare(b));
+      }
+
+      function groupRowsByGroup(rows, getGroupName, itemLookup) {
+        const groups = new Map();
+        rows.forEach((row) => {
+          const itemRef = itemLookup.get(String(row.id || '').trim()) || itemLookup.get(normalize(row.name));
+          const group = (itemRef && getGroupName(itemRef.category, itemRef.group)) || '-';
+          const list = groups.get(group) || [];
+          list.push({ ...row, group });
+          groups.set(group, list);
+        });
+        return groups;
+      }
+
+      function tableHtml(headers, rows, emptyText) {
+        return `
+          <div class="table-wrap">
+            <table class="master-table">
+              <thead>
+                <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+              </thead>
+              <tbody>
+                ${rows.length ? rows.join('') : `<tr><td colspan="${headers.length}">${escapeHtml(emptyText || 'No data available.')}</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function updateChrome() {
+        refs.title.textContent = 'Stock Details Report';
+        if (refs.subtitle) refs.subtitle.textContent = '';
+        if (refs.rangeTop) refs.rangeTop.textContent = `Date range: ${formatRangeLabel(state.range)}`;
+        refs.generatedLabel.textContent = `Generated: ${formatGeneratedTimestamp()}`;
+      }
+
+      function titleFor(type) {
+        return ({
+          master: 'Master Summary',
+          current: 'Current Stock Report',
+          low: 'Low Stock Report',
+          stockin: 'Stock In Report',
+          stockout: 'Stock Out Report',
+          wastage: 'Wastage Report',
+          purchasereturn: 'Purchase Return Report',
+          stockdetails: 'Stock Details Report',
+          supplierdue: 'Supplier Due Report',
+        })[type] || 'Master Summary';
+      }
+
+      function subtitleFor(type) {
+        return ({
+          master: 'Combined snapshot across inventory activity, stock balances, and supplier dues.',
+          current: 'Current on-hand stock with valuation and status.',
+          low: 'Only items at or below reorder level.',
+          stockin: 'Incoming stock aggregated by item.',
+          stockout: 'Issued stock aggregated by item.',
+          wastage: 'Wastage recorded by item.',
+          purchasereturn: 'Returned purchase stock by item.',
+          stockdetails: 'Current stock with in, out, wastage, return, and adjustment totals.',
+          supplierdue: 'Supplier balance due summary from purchases and payments.',
+        })[type] || '';
+      }
+
+      async function loadData() {
+        const [items, categories, stockInAll, stockOutAll, wastageAll, purchaseReturnsAll, stockAdjustmentsAll, suppliers, payments] = await Promise.all([
+          InventoryDB.getAll(db, 'items'),
+          InventoryDB.getAll(db, 'categories'),
+          InventoryDB.getAll(db, 'stockIn'),
+          InventoryDB.getAll(db, 'stockOut'),
+          InventoryDB.getAll(db, 'wastage'),
+          InventoryDB.getAll(db, 'purchaseReturns'),
+          InventoryDB.getAll(db, 'stockAdjustments'),
+          InventoryDB.getAll(db, 'suppliers'),
+          InventoryDB.getAll(db, 'payments'),
+        ]);
+
+        return {
+          items: items || [],
+          categories: categories || [],
+          stockInAll: stockInAll || [],
+          stockOutAll: stockOutAll || [],
+          wastageAll: wastageAll || [],
+          purchaseReturnsAll: purchaseReturnsAll || [],
+          stockAdjustmentsAll: stockAdjustmentsAll || [],
+          suppliers: suppliers || [],
+          payments: payments || [],
+          itemLookup: buildItemLookup(items || []),
+          getGroupName: buildCategoryResolver(categories || []),
+          avgPriceMap: InventoryApp.computeAveragePriceMap(stockInAll || [], items || []),
+        };
+      }
+
+      function summarizeCurrentStock(data) {
+        return (data.items || []).map((item) => {
+          const key = String(item.id || '').trim() || normalize(item.name);
+          const avg = data.avgPriceMap.get(key) || data.avgPriceMap.get(normalize(item.name)) || Number(item.price || 0) || 0;
+          const qty = Number(item.quantity || item.openingStock || 0) || 0;
+          const amount = qty * avg;
+          const stockStatus = qty <= Number(item.reorder || 0) ? 'Low Stock' : 'In Stock';
+          return {
+            id: key,
+            name: item.name || '-',
+            category: item.category || '',
+            group: item.group || data.getGroupName(item.category, item.group),
+            unit: item.unit || '',
+            qty,
+            avg,
+            amount,
+            reorder: Number(item.reorder || 0) || 0,
+            status: stockStatus,
+            supplier: item.supplier || '',
+            expiry: item.expiryDate || '',
+          };
+        }).sort((a, b) => String(a.group).localeCompare(String(b.group)) || String(a.name).localeCompare(String(b.name)));
+      }
+
+      function isSameMonthAndYear(dateA, dateB) {
+        return !!dateA && !!dateB && dateA.getFullYear() === dateB.getFullYear() && dateA.getMonth() === dateB.getMonth();
+      }
+
+      function buildExpiryThisMonthSummary(stockRows, now = new Date()) {
+        const rows = (stockRows || []).filter((row) => {
+          if (!row.expiry) return false;
+          const expiryDate = new Date(row.expiry);
+          return !Number.isNaN(expiryDate.getTime()) && isSameMonthAndYear(expiryDate, now);
+        });
+        return {
+          itemCount: rows.length,
+          qty: rows.reduce((sum, row) => sum + Number(row.qty || 0), 0),
+          amount: rows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
+        };
+      }
+
+      function renderSummaryCards(data) {
+        const stockRows = summarizeCurrentStock(data);
+        const currentValue = stockRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const lowRows = stockRows.filter((row) => row.status === 'Low Stock');
+        const expiryThisMonth = buildExpiryThisMonthSummary(stockRows);
+        const inSummary = buildMovementSummary(aggregateRecords(data.stockInAll, state.range));
+        const outSummary = buildMovementSummary(aggregateRecords(data.stockOutAll, state.range));
+        const wastageSummary = buildMovementSummary(aggregateRecords(data.wastageAll, state.range));
+        const returnSummary = buildMovementSummary(aggregateRecords(data.purchaseReturnsAll, state.range));
+        const adjustmentSummary = buildMovementSummary(aggregateRecords(data.stockAdjustmentsAll, state.range));
+        const dueSummary = buildSupplierDueSummary(data);
+
+        refs.summaryGrid.innerHTML = `
+          <div class="summary-card"><div class="summary-label">Current Stock</div><div class="summary-value">${InventoryApp.formatNumber(stockRows.length)} items</div><div class="summary-note">${formatCurrency(currentValue)}</div></div>
+          <div class="summary-card"><div class="summary-label">Low Stock</div><div class="summary-value">${InventoryApp.formatNumber(lowRows.length)} items</div><div class="summary-note">${lowRows.length ? `${InventoryApp.formatNumber(lowRows.length)} items stock low` : 'Stock healthy'}</div></div>
+          <div class="summary-card"><div class="summary-label">Stock In</div><div class="summary-value">${InventoryApp.formatNumber(inSummary.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(inSummary.qty)} qty · ${formatCurrency(inSummary.amount)}</div></div>
+          <div class="summary-card"><div class="summary-label">Stock Out</div><div class="summary-value">${InventoryApp.formatNumber(outSummary.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(outSummary.qty)} qty · ${formatCurrency(outSummary.amount)}</div></div>
+          <div class="summary-card"><div class="summary-label">Wastage</div><div class="summary-value">${InventoryApp.formatNumber(wastageSummary.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(wastageSummary.qty)} qty · ${formatCurrency(wastageSummary.amount)}</div></div>
+          <div class="summary-card"><div class="summary-label">Purchase Return</div><div class="summary-value">${InventoryApp.formatNumber(returnSummary.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(returnSummary.qty)} qty · ${formatCurrency(returnSummary.amount)}</div></div>
+          <div class="summary-card"><div class="summary-label">Stock Adjustment</div><div class="summary-value">${InventoryApp.formatNumber(adjustmentSummary.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(adjustmentSummary.qty)} qty · ${formatCurrency(adjustmentSummary.amount)}</div></div>
+          <div class="summary-card"><div class="summary-label">Supplier Due</div><div class="summary-value">${formatCurrency(dueSummary.totalDue)}</div><div class="summary-note">Purchased ${formatCurrency(dueSummary.totalPurchased)} · Paid ${formatCurrency(dueSummary.totalPaid)}</div></div>
+          <div class="summary-card"><div class="summary-label">Expiry This Month</div><div class="summary-value">${InventoryApp.formatNumber(expiryThisMonth.itemCount)} items</div><div class="summary-note">${InventoryApp.formatNumber(expiryThisMonth.qty)} qty · ${formatCurrency(expiryThisMonth.amount)}</div></div>
+        `;
+      }
+
+      function buildMovementSummary(map) {
+        let itemCount = 0;
+        let qty = 0;
+        let amount = 0;
+        map.forEach((entry) => {
+          itemCount += 1;
+          qty += Number(entry.qty || 0);
+          amount += Number(entry.amount || 0);
+        });
+        return { itemCount, qty, amount };
+      }
+
+      function buildSupplierDueSummary(data) {
+        const purchasesBySupplier = new Map();
+        const returnsBySupplier = new Map();
+        const paymentsBySupplier = new Map();
+
+        const computeVoucherAmount = (rec) => {
+          const explicit = Number(rec?.totalAmount ?? rec?.total ?? 0) || 0;
+          if (explicit) return explicit;
+          if (!Array.isArray(rec?.items)) return 0;
+          return rec.items.reduce((sum, it) => {
+            const qty = Number(it.quantity || 0);
+            if (qty <= 0) return sum;
+            if (Number.isFinite(it.lineTotal) && Number(it.lineTotal)) return sum + Number(it.lineTotal);
+            const amt = Number(it.amount || 0);
+            if (amt) {
+              const gst = Number(it.gstAmount ?? ((amt * Number(it.gstPercent || 0)) / 100) ?? 0);
+              return sum + amt + gst;
+            }
+            const price = Number(it.price || 0);
+            const gstPercent = Number(it.gstPercent || 0) || 0;
+            return sum + qty * price * (1 + gstPercent / 100);
+          }, 0);
+        };
+
+        (data.stockInAll || []).forEach((record) => {
+          if (!isWithinRange(parseVoucherDate(record), state.range.start, state.range.end)) return;
+          const key = String(record?.supplier || record?.supplierId || record?.supplierName || 'Unknown').trim() || 'Unknown';
+          const amount = computeVoucherAmount(record);
+          purchasesBySupplier.set(key, (purchasesBySupplier.get(key) || 0) + amount);
+        });
+
+        (data.purchaseReturnsAll || []).forEach((record) => {
+          if (!isWithinRange(parseVoucherDate(record), state.range.start, state.range.end)) return;
+          const key = String(record?.supplier || record?.supplierId || record?.supplierName || 'Unknown').trim() || 'Unknown';
+          const amount = computeVoucherAmount(record);
+          returnsBySupplier.set(key, (returnsBySupplier.get(key) || 0) + amount);
+        });
+
+        (data.payments || []).forEach((record) => {
+          if (!isWithinRange(parseVoucherDate(record), state.range.start, state.range.end)) return;
+          const key = String(record?.supplier || record?.supplierId || record?.supplierName || record?.toSupplier || 'Unknown').trim() || 'Unknown';
+          const amount = Number(record?.amount ?? record?.paidAmount ?? record?.paymentAmount ?? 0) || 0;
+          paymentsBySupplier.set(key, (paymentsBySupplier.get(key) || 0) + amount);
+        });
+
+        let totalPurchases = 0;
+        let totalReturns = 0;
+        let totalPaid = 0;
+        const rows = [];
+        const keys = new Set([...purchasesBySupplier.keys(), ...returnsBySupplier.keys(), ...paymentsBySupplier.keys()]);
+        Array.from(keys).sort((a, b) => a.localeCompare(b)).forEach((key) => {
+          const purchased = purchasesBySupplier.get(key) || 0;
+          const returned = returnsBySupplier.get(key) || 0;
+          const paid = paymentsBySupplier.get(key) || 0;
+          const netPurchased = purchased - returned;
+          const due = netPurchased - paid;
+          totalPurchases += purchased;
+          totalReturns += returned;
+          totalPaid += paid;
+          rows.push({
+            supplier: key,
+            purchased: netPurchased,
+            returned,
+            paid,
+            due,
+          });
+        });
+        const totalPurchasedNet = totalPurchases - totalReturns;
+        return { rows, totalPurchased: totalPurchasedNet, totalPaid, totalDue: totalPurchasedNet - totalPaid };
+      }
+
+      function renderMaster(data) {
+        const currentRows = summarizeCurrentStock(data);
+        const currentGrouped = groupRowsByGroup(currentRows, data.getGroupName, data.itemLookup);
+        const currentLowRows = currentRows.filter((row) => row.status === 'Low Stock');
+        const movementIn = aggregateRecords(data.stockInAll, state.range);
+        const movementOut = aggregateRecords(data.stockOutAll, state.range);
+        const movementWastage = aggregateRecords(data.wastageAll, state.range);
+        const movementReturns = aggregateRecords(data.purchaseReturnsAll, state.range);
+        const movementAdjustments = aggregateRecords(data.stockAdjustmentsAll, state.range);
+        const dueSummary = buildSupplierDueSummary(data);
+        const sectionOrder = [
+          ['stockin', 'Stock In', movementIn, 'Incoming inventory recorded in vouchers.', ['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Supplier', 'Received By', 'Expiry'], (row, index) => `
+            <tr>
+              <td style="text-align:center">${index + 1}</td>
+              <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+              <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+              <td style="text-align:center">${escapeHtml(row.unit)}</td>
+              <td style="text-align:right">${formatCurrency(row.avg)}</td>
+              <td style="text-align:right">${formatCurrency(row.amount)}</td>
+              <td>${escapeHtml(row.supplier || '')}</td>
+              <td>${escapeHtml(row.receiver || '')}</td>
+              <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+            </tr>`],
+          ['stockout', 'Stock Out', movementOut, 'Issued stock movements grouped by item.', ['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Issued To', 'Expiry'], (row, index) => `
+            <tr>
+              <td style="text-align:center">${index + 1}</td>
+              <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+              <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+              <td style="text-align:center">${escapeHtml(row.unit)}</td>
+              <td style="text-align:right">${formatCurrency(row.avg)}</td>
+              <td style="text-align:right">${formatCurrency(row.amount)}</td>
+              <td>${escapeHtml(row.issuedTo || '')}</td>
+              <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+            </tr>`],
+          ['wastage', 'Wastage', movementWastage, 'Recorded wastage and spoilage entries.', ['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Verified By', 'Reason', 'Expiry'], (row, index) => `
+            <tr>
+              <td style="text-align:center">${index + 1}</td>
+              <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+              <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+              <td style="text-align:center">${escapeHtml(row.unit)}</td>
+              <td style="text-align:right">${formatCurrency(row.avg)}</td>
+              <td style="text-align:right">${formatCurrency(row.amount)}</td>
+              <td>${escapeHtml(row.verifier || '')}</td>
+              <td>${escapeHtml(row.reason || '')}</td>
+              <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+            </tr>`],
+          ['purchasereturn', 'Purchase Return', movementReturns, 'Returned inventory sent back to suppliers.', ['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Reason', 'Expiry'], (row, index) => `
+            <tr>
+              <td style="text-align:center">${index + 1}</td>
+              <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+              <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+              <td style="text-align:center">${escapeHtml(row.unit)}</td>
+              <td style="text-align:right">${formatCurrency(row.avg)}</td>
+              <td style="text-align:right">${formatCurrency(row.amount)}</td>
+              <td>${escapeHtml(row.reason || '')}</td>
+              <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+            </tr>`],
+          ['stockadjustment', 'Stock Adjustment', movementAdjustments, 'Physical count reconciliations and quantity corrections.', ['#', 'Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Reason', 'Expiry'], (row, index) => `
+            <tr>
+              <td style="text-align:center">${index + 1}</td>
+              <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+              <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+              <td style="text-align:center">${escapeHtml(row.unit)}</td>
+              <td style="text-align:right">${formatCurrency(row.avg)}</td>
+              <td style="text-align:right">${formatCurrency(row.amount)}</td>
+              <td>${escapeHtml(row.reason || '')}</td>
+              <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+            </tr>`],
+        ];
+
+        const movementSections = sectionOrder.map(([id, title, source, subtitle, columns, rowBuilder], idx) => {
+          const rows = Array.from(source.values()).map((entry) => {
+            const itemRef = data.itemLookup.get(String(entry.key || '').trim()) || data.itemLookup.get(normalize(entry.name));
+            const avg = data.avgPriceMap.get(String(entry.key || '').trim()) || data.avgPriceMap.get(normalize(entry.name)) || Number(itemRef?.price || 0) || 0;
+            return {
+              id: entry.key,
+              name: entry.name,
+              category: itemRef?.category || '',
+              unit: entry.unit || itemRef?.unit || '',
+              qty: Number(entry.qty || 0),
+              amount: Number(entry.amount || 0),
+              avg,
+              expiry: itemRef?.expiryDate || itemRef?.expiry || '',
+              supplier: Array.from(entry.suppliers || []).join(' / '),
+              issuedTo: Array.from(entry.issuedTo || []).join(' / '),
+              verifier: Array.from(entry.verifiers || []).join(' / '),
+              receiver: Array.from(entry.receivers || []).join(' / '),
+              reason: Array.from(entry.reasons || []).join('; '),
+            };
+          }).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+          const grouped = groupRowsByGroup(rows, data.getGroupName, data.itemLookup);
+          const sectionStats = buildMovementSummary(source);
+          const body = Array.from(grouped.entries()).map(([group, groupRows]) => `
+            <div class="group-card">
+              <div class="report-section-title">
+                <div>
+                  <h3>${escapeHtml(group)}</h3>
+                  <div class="muted">${InventoryApp.formatNumber(groupRows.length)} items · Value ${formatCurrency(groupRows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div>
+                </div>
+              </div>
+              ${tableHtml(columns, groupRows.map((row, index) => rowBuilder(row, index)), 'No items in this group.')}
+            </div>
+          `).join('');
+          return `
+            <section class="report-section" id="section-${id}">
+              <div class="report-section-header">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="report-section-index">${idx + 1}</div>
+                  <div>
+                    <h2>${escapeHtml(title)}</h2>
+                    <div class="muted">${escapeHtml(subtitle)}</div>
+                  </div>
+                </div>
+                <div class="muted" style="text-align:right;">
+                  <div>${InventoryApp.formatNumber(sectionStats.itemCount)} items</div>
+                  <div>${InventoryApp.formatNumber(sectionStats.qty)} qty · ${formatCurrency(sectionStats.amount)}</div>
+                </div>
+              </div>
+              <div class="report-section-body">
+                <div class="section-summary-strip">
+                  <div class="mini-stat"><div class="label">Items</div><div class="value">${InventoryApp.formatNumber(sectionStats.itemCount)}</div></div>
+                  <div class="mini-stat"><div class="label">Quantity</div><div class="value">${InventoryApp.formatNumber(sectionStats.qty)}</div></div>
+                  <div class="mini-stat"><div class="label">Value</div><div class="value">${formatCurrency(sectionStats.amount)}</div></div>
+                  <div class="mini-stat"><div class="label">Groups</div><div class="value">${InventoryApp.formatNumber(grouped.size)}</div></div>
+                </div>
+                <div class="group-block">
+                  ${body || '<div class="empty-state">No data in this section.</div>'}
+                </div>
+              </div>
+            </section>
+          `;
+        });
+
+        const currentRowsHtml = Array.from(currentGrouped.entries()).map(([group, rows], index) => `
+          <section class="report-section" id="section-current-${index + 1}">
+            <div class="report-section-header">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="report-section-index">${sectionOrder.length + index + 1}</div>
+                <div>
+                  <h2>${escapeHtml(group)}</h2>
+                  <div class="muted">Current stock balance for this group.</div>
+                </div>
+              </div>
+              <div class="muted" style="text-align:right;">
+                <div>${InventoryApp.formatNumber(rows.length)} items</div>
+                <div>${InventoryApp.formatNumber(rows.reduce((sum, row) => sum + Number(row.qty || 0), 0))} qty · ${formatCurrency(rows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div>
+              </div>
+            </div>
+            <div class="report-section-body">
+              <div class="section-summary-strip">
+                <div class="mini-stat"><div class="label">Current Qty</div><div class="value">${InventoryApp.formatNumber(rows.reduce((sum, row) => sum + Number(row.qty || 0), 0))}</div></div>
+                <div class="mini-stat"><div class="label">Value</div><div class="value">${formatCurrency(rows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div></div>
+                <div class="mini-stat"><div class="label">In Stock</div><div class="value">${InventoryApp.formatNumber(rows.filter((row) => row.status === 'In Stock').length)}</div></div>
+                <div class="mini-stat"><div class="label">Low Stock</div><div class="value">${InventoryApp.formatNumber(rows.filter((row) => row.status === 'Low Stock').length)}</div></div>
+              </div>
+              ${tableHtml(['#', 'Item', 'Category', 'Qty', 'Unit', 'Avg Price', 'Amount', 'Reorder', 'Status', 'Expiry'], rows.map((row, index) => `
+                <tr>
+                  <td style="text-align:center">${index + 1}</td>
+                  <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+                  <td style="text-align:left">${escapeHtml(row.category || '')}</td>
+                  <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+                  <td style="text-align:center">${escapeHtml(row.unit)}</td>
+                  <td style="text-align:right">${formatCurrency(row.avg)}</td>
+                  <td style="text-align:right">${formatCurrency(row.amount)}</td>
+                  <td style="text-align:center">${InventoryApp.formatNumber(row.reorder)}</td>
+                  <td style="text-align:center"><span class="chip ${row.status === 'Low Stock' ? 'chip-low' : 'chip-ok'}">${escapeHtml(row.status)}</span></td>
+                  <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+                </tr>
+              `), 'No current stock in this group.')}
+            </div>
+          </section>
+        `).join('');
+
+        const lowRows = currentLowRows;
+        const lowGrouped = groupRowsByGroup(lowRows, data.getGroupName, data.itemLookup);
+        const lowSection = `
+          <section class="report-section" id="section-low-stock">
+            <div class="report-section-header">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="report-section-index">${sectionOrder.length + currentGrouped.size + 1}</div>
+                <div>
+                  <h2>Low Stock Snapshot</h2>
+                  <div class="muted">Items currently at or below reorder level.</div>
+                </div>
+              </div>
+              <div class="muted" style="text-align:right;">
+                <div>${InventoryApp.formatNumber(lowRows.length)} items</div>
+                <div>${InventoryApp.formatNumber(lowRows.reduce((sum, row) => sum + Number(row.qty || 0), 0))} qty · ${formatCurrency(lowRows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div>
+              </div>
+            </div>
+            <div class="report-section-body">
+              <div class="section-summary-strip">
+                <div class="mini-stat"><div class="label">Low Items</div><div class="value">${InventoryApp.formatNumber(lowRows.length)}</div></div>
+                <div class="mini-stat"><div class="label">Low Qty</div><div class="value">${InventoryApp.formatNumber(lowRows.reduce((sum, row) => sum + Number(row.qty || 0), 0))}</div></div>
+                <div class="mini-stat"><div class="label">Value</div><div class="value">${formatCurrency(lowRows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div></div>
+                <div class="mini-stat"><div class="label">Groups</div><div class="value">${InventoryApp.formatNumber(lowGrouped.size)}</div></div>
+              </div>
+              <div class="group-block">
+                ${Array.from(lowGrouped.entries()).map(([group, rows]) => `
+                  <div class="group-card">
+                    <div class="report-section-title">
+                      <div>
+                        <h3>${escapeHtml(group)}</h3>
+                        <div class="muted">${InventoryApp.formatNumber(rows.length)} low items</div>
+                      </div>
+                    </div>
+                    ${tableHtml(['#', 'Item', 'Category', 'Qty', 'Unit', 'Avg Price', 'Amount', 'Reorder', 'Status', 'Expiry'], rows.map((row, index) => `
+                      <tr>
+                        <td style="text-align:center">${index + 1}</td>
+                        <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+                        <td style="text-align:left">${escapeHtml(row.category || '')}</td>
+                        <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+                        <td style="text-align:center">${escapeHtml(row.unit)}</td>
+                        <td style="text-align:right">${formatCurrency(row.avg)}</td>
+                        <td style="text-align:right">${formatCurrency(row.amount)}</td>
+                        <td style="text-align:center">${InventoryApp.formatNumber(row.reorder)}</td>
+                        <td style="text-align:center"><span class="chip chip-low">${escapeHtml(row.status)}</span></td>
+                        <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+                      </tr>
+                    `), 'No low stock items in this group.')}
+                  </div>
+                `).join('') || '<div class="empty-state">No low stock items found.</div>'}
+              </div>
+            </div>
+          </section>
+        `;
+
+        const dueRows = dueSummary.rows.map((row, index) => `
+          <tr>
+            <td style="text-align:center">${index + 1}</td>
+            <td>${escapeHtml(row.supplier)}</td>
+            <td style="text-align:right">${formatCurrency(row.due)}</td>
+            <td style="text-align:right">${formatCurrency(row.purchased)}</td>
+            <td style="text-align:right">${formatCurrency(row.paid)}</td>
+          </tr>
+        `);
+
+        const anchorNav = [
+          ['section-stockin', 'Stock In'],
+          ['section-stockout', 'Stock Out'],
+          ['section-wastage', 'Wastage'],
+          ['section-purchasereturn', 'Purchase Return'],
+          ['section-stockadjustment', 'Stock Adjustment'],
+          ['section-supplierdue', 'Supplier Due'],
+          ...Array.from(currentGrouped.keys()).map((group, index) => [`section-current-${index + 1}`, `Current: ${group}`]),
+          ['section-low-stock', 'Low Stock'],
+        ].map(([id, label]) => `<a href="#${id}">${escapeHtml(label)}</a>`).join('');
+
+        refs.content.innerHTML = `
+          <div class="report-section-title">
+            <div>
+              <h2>Master Report</h2>
+              <div class="muted">Professional combined report built from the live inventory stores. Movement sections follow the selected range; current stock and low stock are live snapshots.</div>
+            </div>
+            <div class="muted">Range: ${escapeHtml(formatRangeLabel(state.range))}</div>
+          </div>
+          <div class="section-nav">${anchorNav}</div>
+          <section class="report-section" id="section-overview">
+            <div class="report-section-header">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="report-section-index">0</div>
+                <div>
+                  <h2>Executive Summary</h2>
+                  <div class="muted">Key numbers from the selected date range and current stock snapshot.</div>
+                </div>
+              </div>
+              <div class="muted" style="text-align:right;">
+                <div>${new Date().toLocaleDateString()}</div>
+                <div>${new Date().toLocaleTimeString()}</div>
+              </div>
+            </div>
+            <div class="report-section-body">
+              <div class="section-summary-strip" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+                <div class="mini-stat"><div class="label">Report Range</div><div class="value">${escapeHtml(formatRangeLabel(state.range))}</div></div>
+                <div class="mini-stat"><div class="label">Current Items</div><div class="value">${InventoryApp.formatNumber(currentRows.length)}</div></div>
+                <div class="mini-stat"><div class="label">Low Items</div><div class="value">${InventoryApp.formatNumber(currentLowRows.length)}</div></div>
+                <div class="mini-stat"><div class="label">Supplier Due</div><div class="value">${formatCurrency(dueSummary.totalDue)}</div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="report-section" id="section-summary">
+            <div class="report-section-header">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="report-section-index">1</div>
+                <div>
+                  <h2>Movement Totals</h2>
+                  <div class="muted">Quick totals for the active range.</div>
+                </div>
+              </div>
+            </div>
+            <div class="report-section-body">
+              <div class="section-summary-strip">
+                <div class="mini-stat"><div class="label">Stock In</div><div class="value">${InventoryApp.formatNumber(buildMovementSummary(movementIn).qty)}</div></div>
+                <div class="mini-stat"><div class="label">Stock Out</div><div class="value">${InventoryApp.formatNumber(buildMovementSummary(movementOut).qty)}</div></div>
+                <div class="mini-stat"><div class="label">Wastage</div><div class="value">${InventoryApp.formatNumber(buildMovementSummary(movementWastage).qty)}</div></div>
+                <div class="mini-stat"><div class="label">Purchase Return</div><div class="value">${InventoryApp.formatNumber(buildMovementSummary(movementReturns).qty)}</div></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="group-block">
+            ${movementSections.join('')}
+            <section class="report-section" id="section-supplierdue">
+              <div class="report-section-header">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="report-section-index">${sectionOrder.length + currentGrouped.size + 2}</div>
+                  <div>
+                    <h2>Supplier Due</h2>
+                    <div class="muted">Outstanding supplier balances based on purchases and payments.</div>
+                  </div>
+                </div>
+                <div class="muted" style="text-align:right;">
+                  <div>${InventoryApp.formatNumber(dueSummary.rows.length)} suppliers</div>
+                  <div>${formatCurrency(dueSummary.totalDue)} due</div>
+                </div>
+              </div>
+              <div class="report-section-body">
+                <div class="section-summary-strip">
+                  <div class="mini-stat"><div class="label">Purchased</div><div class="value">${formatCurrency(dueSummary.totalPurchased)}</div></div>
+                  <div class="mini-stat"><div class="label">Paid</div><div class="value">${formatCurrency(dueSummary.totalPaid)}</div></div>
+                  <div class="mini-stat"><div class="label">Due</div><div class="value">${formatCurrency(dueSummary.totalDue)}</div></div>
+                  <div class="mini-stat"><div class="label">Suppliers</div><div class="value">${InventoryApp.formatNumber(dueSummary.rows.length)}</div></div>
+                </div>
+                ${tableHtml(['#', 'Supplier', 'Balance Due', 'Purchased', 'Paid'], dueRows, 'No supplier activity in the selected range.')}
+              </div>
+            </section>
+
+            ${currentRowsHtml}
+            ${lowSection}
+            ${buildStockDetailsSection(data, state.range)}
+          </div>
+        `;
+      }
+
+      function renderMovementReport(data, source, emptyMessage, columns, rowBuilder) {
+        const grouped = groupRowsByGroup(Array.from(source.values()).map((entry) => {
+          const itemRef = data.itemLookup.get(String(entry.key || '').trim()) || data.itemLookup.get(normalize(entry.name));
+          const avg = data.avgPriceMap.get(String(entry.key || '').trim()) || data.avgPriceMap.get(normalize(entry.name)) || Number(itemRef?.price || 0) || 0;
+          return {
+            id: entry.key,
+            name: entry.name,
+            category: itemRef?.category || '',
+            unit: entry.unit || itemRef?.unit || '',
+            qty: entry.qty,
+            amount: entry.amount,
+            avg,
+            status: Number(itemRef?.quantity || itemRef?.openingStock || 0) <= Number(itemRef?.reorder || 0) ? 'Low Stock' : 'In Stock',
+            supplier: Array.from(entry.suppliers || []).join(' / '),
+            issuedTo: Array.from(entry.issuedTo || []).join(' / '),
+            verifier: Array.from(entry.verifiers || []).join(' / '),
+            receiver: Array.from(entry.receivers || []).join(' / '),
+            reason: Array.from(entry.reasons || []).join('; '),
+          };
+        }), data.getGroupName, data.itemLookup);
+
+        const blockHtml = Array.from(grouped.entries()).map(([group, rows]) => {
+          const tableRows = rows.sort((a, b) => String(a.name).localeCompare(String(b.name))).map((row, index) => rowBuilder(row, index));
+          return `
+            <div class="group-card">
+              <div class="report-section-title">
+                <div>
+                  <h3>${escapeHtml(group)}</h3>
+                  <div class="muted">${InventoryApp.formatNumber(rows.length)} items · Value ${formatCurrency(rows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div>
+                </div>
+              </div>
+              ${tableHtml(columns, tableRows, emptyMessage)}
+            </div>
+          `;
+        });
+
+        refs.content.innerHTML = `
+          <div class="report-section-title">
+            <div>
+              <h2>${escapeHtml(titleFor(state.reportType))}</h2>
+              <div class="muted">${escapeHtml(subtitleFor(state.reportType))}</div>
+            </div>
+            <div class="muted">Range: ${escapeHtml(formatRangeLabel(state.range))}</div>
+          </div>
+          <div class="group-block">
+            ${blockHtml.join('') || `<div class="empty-state">${escapeHtml(emptyMessage)}</div>`}
+          </div>
+        `;
+      }
+
+      function renderCurrentLike(data, lowOnly) {
+        const rows = summarizeCurrentStock(data).filter((row) => !lowOnly || row.qty <= row.reorder);
+        const grouped = groupRowsByGroup(rows, data.getGroupName, data.itemLookup);
+        refs.content.innerHTML = `
+          <div class="report-section-title">
+            <div>
+              <h2>${lowOnly ? 'Low Stock' : 'Current Stock'}</h2>
+              <div class="muted">${lowOnly ? 'Only items at or below reorder level.' : 'All current inventory balances.'}</div>
+            </div>
+            <div class="muted">Range ignored for current stock view</div>
+          </div>
+          <div class="group-block">
+            ${Array.from(grouped.entries()).map(([group, groupRows]) => `
+              <div class="group-card">
+                <div class="report-section-title">
+                  <div>
+                    <h3>${escapeHtml(group)}</h3>
+                    <div class="muted">${InventoryApp.formatNumber(groupRows.length)} items</div>
+                  </div>
+                  <div class="muted">Value: ${formatCurrency(groupRows.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</div>
+                </div>
+                ${tableHtml(['#', 'Item', 'Category', 'Qty', 'Unit', 'Avg Price', 'Amount', 'Reorder', 'Status', 'Expiry'], groupRows.map((row, index) => `
+                  <tr>
+                    <td style="text-align:center">${index + 1}</td>
+                    <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+                    <td style="text-align:left">${escapeHtml(row.category || '')}</td>
+                    <td style="text-align:center">${InventoryApp.formatNumber(row.qty)}</td>
+                    <td style="text-align:center">${escapeHtml(row.unit)}</td>
+                    <td style="text-align:right">${formatCurrency(row.avg)}</td>
+                    <td style="text-align:right">${formatCurrency(row.amount)}</td>
+                    <td style="text-align:center">${InventoryApp.formatNumber(row.reorder)}</td>
+                    <td style="text-align:center"><span class="chip ${row.status === 'Low Stock' ? 'chip-low' : 'chip-ok'}">${escapeHtml(row.status)}</span></td>
+                    <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+                  </tr>
+                `), 'No items found.')}
+              </div>
+            `).join('') || '<div class="empty-state">No items found.</div>'}
+          </div>
+        `;
+      }
+
+      function buildStockDetailsSection(data, range, selectedGroups) {
+        const inMap = aggregateRecords(data.stockInAll, range);
+        const outMap = aggregateRecords(data.stockOutAll, range);
+        const wastMap = aggregateRecords(data.wastageAll, range);
+        const retMap = aggregateRecords(data.purchaseReturnsAll, range);
+        const adjMap = aggregateRecords(data.stockAdjustmentsAll, range);
+        const rows = summarizeCurrentStock(data).map((item) => {
+          const key = String(item.id || '').trim() || normalize(item.name);
+          const stockIn = inMap.get(key)?.qty || inMap.get(normalize(item.name))?.qty || 0;
+          const stockOut = outMap.get(key)?.qty || outMap.get(normalize(item.name))?.qty || 0;
+          const wastage = wastMap.get(key)?.qty || wastMap.get(normalize(item.name))?.qty || 0;
+          const returned = retMap.get(key)?.qty || retMap.get(normalize(item.name))?.qty || 0;
+          const adjusted = adjMap.get(key)?.qty || adjMap.get(normalize(item.name))?.qty || 0;
+          const current = Number(item.qty || 0);
+          return { ...item, stockIn, stockOut, wastage, returned, adjusted, current };
+        });
+        const groupedAll = groupRowsByGroup(rows, data.getGroupName, data.itemLookup);
+        const activeGroups = selectedGroups && selectedGroups.size ? Array.from(groupedAll.keys()).filter((group) => selectedGroups.has(group)) : Array.from(groupedAll.keys());
+
+        return `
+          <section class="report-section" id="section-stockdetails">
+            <div class="group-block">
+              ${activeGroups.length ? activeGroups.map((group) => {
+                const groupRows = groupedAll.get(group) || [];
+                const groupValue = groupRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+                const lowCount = groupRows.filter((row) => row.status === 'Low Stock').length;
+                return `
+                <div class="group-card">
+                  <div class="report-section-title">
+                    <div>
+                      <h3>${escapeHtml(group)}</h3>
+                      <div class="muted">${InventoryApp.formatNumber(groupRows.length)} items · Total Value ${formatCurrency(groupValue)}</div>
+                    </div>
+                    <div class="muted">${lowCount ? `${InventoryApp.formatNumber(lowCount)} items stock low` : `${InventoryApp.formatNumber(groupRows.length)} items`}</div>
+                  </div>
+                  ${tableHtml(['#', 'Item', 'Category', 'Stock In', 'Stock Out', 'Wastage', 'Returned', 'Adjusted', 'Current', 'Unit', 'Avg Price', 'Amount', 'Status', 'Expiry'], groupRows.map((row, index) => `
+                    <tr>
+                      <td style="text-align:center">${index + 1}</td>
+                      <td style="text-align:left"><strong>${escapeHtml(row.name)}</strong></td>
+                      <td style="text-align:left">${escapeHtml(row.category || '')}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.stockIn)}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.stockOut)}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.wastage)}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.returned)}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.adjusted)}</td>
+                      <td style="text-align:center">${InventoryApp.formatNumber(row.current)}</td>
+                      <td style="text-align:center">${escapeHtml(row.unit)}</td>
+                      <td style="text-align:right">${formatCurrency(row.avg)}</td>
+                      <td style="text-align:right">${formatCurrency(row.amount)}</td>
+                      <td style="text-align:center"><span class="chip ${row.status === 'Low Stock' ? 'chip-low' : 'chip-ok'}">${escapeHtml(row.status)}</span></td>
+                      <td style="text-align:center">${escapeHtml(row.expiry || '')}</td>
+                    </tr>
+                  `), 'No items found.')}
+                </div>
+              `; }).join('') : '<div class="empty-state">No groups selected.</div>'}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderStockDetails(data) {
+        const rows = summarizeCurrentStock(data);
+        const groups = getStockDetailGroups(rows);
+        if (state.selectedGroups.size === 0 || !groups.some((g) => state.selectedGroups.has(g))) {
+          state.selectedGroups = new Set(groups);
+        }
+        refs.groupList.innerHTML = groups.map((group) => `
+          <label class="filter-item" style="display:flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-group="${escapeHtml(group)}" ${state.selectedGroups.has(group) ? 'checked' : ''}>
+            <span>${escapeHtml(group)}</span>
+          </label>
+        `).join('');
+        refs.reportToggle.textContent = `Groups (${state.selectedGroups.size}/${groups.length}) ▾`;
+        refs.content.innerHTML = buildStockDetailsSection(data, state.range, state.selectedGroups);
+      }
+
+      function renderSupplierDue(data) {
+        const dueSummary = buildSupplierDueSummary(data);
+        refs.content.innerHTML = `
+          <div class="report-section-title">
+            <div>
+              <h2>Supplier Due Details</h2>
+              <div class="muted">Balance due is computed from stock-in purchases minus recorded supplier payments.</div>
+            </div>
+            <div class="muted">Range: ${escapeHtml(formatRangeLabel(state.range))}</div>
+          </div>
+          <div class="group-card">
+            <div class="summary-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px;">
+              <div class="summary-card">
+                <div class="summary-label">Total Purchased</div>
+                <div class="summary-value">${formatCurrency(dueSummary.totalPurchased)}</div>
+              </div>
+              <div class="summary-card">
+                <div class="summary-label">Total Paid</div>
+                <div class="summary-value">${formatCurrency(dueSummary.totalPaid)}</div>
+              </div>
+              <div class="summary-card">
+                <div class="summary-label">Total Due</div>
+                <div class="summary-value">${formatCurrency(dueSummary.totalDue)}</div>
+              </div>
+            </div>
+            ${tableHtml(['#', 'Supplier', 'Balance Due', 'Purchased', 'Paid'], dueSummary.rows.map((row, index) => `
+              <tr>
+                <td style="text-align:center">${index + 1}</td>
+                <td>${escapeHtml(row.supplier)}</td>
+                <td style="text-align:right">${formatCurrency(row.due)}</td>
+                <td style="text-align:right">${formatCurrency(row.purchased)}</td>
+                <td style="text-align:right">${formatCurrency(row.paid)}</td>
+              </tr>
+            `), 'No supplier payments or purchases in the selected range.')}
+          </div>
+        `;
+      }
+
+      function renderReport() {
+        if (!db) {
+          refs.status.textContent = 'Unable to open IndexedDB.';
+          refs.content.innerHTML = '<div class="empty-state">Unable to load inventory data.</div>';
+          return;
+        }
+        loadData().then((data) => {
+          currentData = data;
+          updateChrome();
+          renderSummaryCards(data);
+          refs.status.textContent = 'Stock details report.';
+          renderStockDetails(data);
+        }).catch((err) => {
+          console.error('report render error', err);
+          refs.status.textContent = 'Report load failed.';
+          refs.content.innerHTML = '<div class="empty-state">Unable to render the report.</div>';
+        });
+      }
+
+      function setRange(range) {
+        state.range = range;
+        refs.customStart.value = range.start ? toInputDate(range.start) : '';
+        refs.customEnd.value = range.end ? toInputDate(range.end) : '';
+        refs.dateToggle.textContent = `Date: ${range.label} ▾`;
+        closeMenu(refs.dateMenu);
+        renderReport();
+      }
+
+      function toInputDate(date) {
+        const d = new Date(date);
+        if (Number.isNaN(d.getTime())) return '';
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function currentExportNode() {
+        return document.querySelector('.report-panel');
+      }
+
+      function exportToExcel() {
+        const node = currentExportNode();
+        if (!node) return;
+        const exportNode = node.cloneNode(true);
+        exportNode.querySelector('.report-title-row')?.remove();
+        exportNode.querySelector('#generated-label')?.remove();
+        exportNode.querySelector('#status-message')?.remove();
+        const title = 'Stock Details Report';
+        const header = `
+          <div style="text-align:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #dbe3ef;">
+            <div style="font-size:20px;font-weight:800;margin-bottom:6px;">${escapeHtml(title)}</div>
+            <div style="color:#516074;font-size:13px;">Date range: ${escapeHtml(formatRangeLabel(state.range))}</div>
+            <div style="color:#6b7280;font-size:12px;margin-top:3px;">Generated: ${escapeHtml(formatGeneratedTimestamp())}</div>
+          </div>`;
+        const styles = Array.from(document.querySelectorAll('head style')).map((styleEl) => styleEl.outerHTML).join('');
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="css/style.css">${styles}</head><body>${header}${exportNode.outerHTML}</body></html>`;
+        const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}.xls`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function printReport() {
+        const node = currentExportNode();
+        if (!node) return;
+        const exportNode = node.cloneNode(true);
+        exportNode.querySelector('.report-title-row')?.remove();
+        exportNode.querySelector('#generated-label')?.remove();
+        exportNode.querySelector('#status-message')?.remove();
+        const title = 'Stock Details Report';
+        const win = window.open('', '_blank');
+        if (!win) return;
+        const header = `
+          <div style="text-align:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #dbe3ef;">
+            <div style="font-size:20px;font-weight:800;margin-bottom:6px;">${escapeHtml(title)}</div>
+            <div style="color:#516074;font-size:13px;">Date range: ${escapeHtml(formatRangeLabel(state.range))}</div>
+            <div style="color:#6b7280;font-size:12px;margin-top:3px;">Generated: ${escapeHtml(formatGeneratedTimestamp())}</div>
+          </div>`;
+        const styles = Array.from(document.querySelectorAll('head style')).map((styleEl) => styleEl.outerHTML).join('');
+        win.document.write(`
+          <!doctype html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>${escapeHtml(title)}</title>
+            <link rel="stylesheet" href="css/style.css">
+            ${styles}
+            <style>
+              body { font-family: system-ui, sans-serif; margin: 16px; color: #111; }
+              .topbar, .top-actions, .status-bar { display:none !important; }
+              .page-wrap { margin:0; padding:0; max-width:none; }
+              .report-panel { box-shadow:none; }
+            </style>
+          </head>
+          <body>${header}${exportNode.outerHTML}</body>
+          </html>
+        `);
+        win.document.close();
+        win.focus();
+        setTimeout(() => {
+          win.print();
+        }, 250);
+      }
+
+      function cloneVisibleTablesForExport() {
+        const node = currentExportNode();
+        return node ? node.cloneNode(true) : null;
+      }
+
+      function handleExport(action) {
+        closeMenu(refs.exportMenu);
+        if (action === 'excel') exportToExcel();
+        if (action === 'print') printReport();
+      }
+
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('.dropdown')) closeAllMenus();
+      });
+
+      [refs.dateToggle, refs.reportToggle, refs.exportToggle].forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+        });
+      });
+
+      refs.dateToggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openMenu(refs.dateMenu, refs.dateToggle);
+      });
+
+      refs.reportToggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openMenu(refs.reportMenu, refs.reportToggle);
+      });
+
+      refs.exportToggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openMenu(refs.exportMenu, refs.exportToggle);
+      });
+
+      refs.dateMenu.addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-range]');
+        if (!btn) return;
+        const value = btn.dataset.range;
+        if (value === 'all') {
+          setRange({ label: 'All time', start: null, end: null });
+          return;
+        }
+        setRange(computeRange(value));
+      });
+
+      refs.reportMenu.addEventListener('click', (event) => {
+        const btnAll = event.target.closest('#groups-select-all');
+        const btnNone = event.target.closest('#groups-select-none');
+        if (btnAll) {
+          if (currentData) {
+            const rows = summarizeCurrentStock(currentData);
+            state.selectedGroups = new Set(getStockDetailGroups(rows));
+            renderStockDetails(currentData);
+          }
+          return;
+        }
+        if (btnNone) {
+          state.selectedGroups = new Set();
+          if (currentData) renderStockDetails(currentData);
+          return;
+        }
+      });
+
+      refs.groupList.addEventListener('change', (event) => {
+        const target = event.target.closest('input[data-group]');
+        if (!target || !currentData) return;
+        const group = target.dataset.group;
+        if (target.checked) state.selectedGroups.add(group);
+        else state.selectedGroups.delete(group);
+        renderStockDetails(currentData);
+      });
+
+      refs.exportMenu.addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-export]');
+        if (!btn) return;
+        handleExport(btn.dataset.export);
+      });
+
+      refs.applyCustomRange.addEventListener('click', () => {
+        const start = refs.customStart.value ? new Date(`${refs.customStart.value}T00:00:00`) : null;
+        const end = refs.customEnd.value ? new Date(`${refs.customEnd.value}T23:59:59.999`) : null;
+        setRange({
+          label: 'Custom range',
+          start: start && !Number.isNaN(start.getTime()) ? start : null,
+          end: end && !Number.isNaN(end.getTime()) ? end : null,
+        });
+      });
+
+      refs.customStart.addEventListener('change', () => refs.dateToggle.textContent = 'Date ▾');
+      refs.customEnd.addEventListener('change', () => refs.dateToggle.textContent = 'Date ▾');
+
+      const startRange = computeRange('today');
+      setRange(startRange);
+      updateChrome();
+      renderReport();
+    });
+  </script>
+</body>
+</html>

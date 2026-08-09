@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Analysis | Inventory Pro</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+  <style>
+    .analysis-page{max-width:1440px;margin:0 auto;padding:24px 18px 42px}
+    .analysis-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:26px;margin-bottom:18px}
+    .analysis-hero h1{margin:0;font-size:clamp(1.7rem,3vw,2.25rem);letter-spacing:-.04em}
+    .analysis-hero p{margin:8px 0 0;color:var(--muted);line-height:1.6}
+    .analysis-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .analysis-controls .ghost-button{border:1px solid var(--border);background:var(--panel);border-radius:12px;min-height:42px;padding:0 14px;font-weight:600;cursor:pointer;color:var(--text);transition:.15s}
+    .analysis-controls .ghost-button:hover{border-color:var(--accent)}
+    .dropdown{position:relative}
+    .dropdown-menu{display:none;position:absolute;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.18);padding:10px;z-index:100;min-width:200px;right:0;top:46px}
+    .dropdown-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text);border:1px solid transparent;font-weight:650;cursor:pointer;font-size:.88rem}
+    .dropdown-menu button:hover{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:var(--border)}
+    .period-toggle{display:flex;gap:6px;margin-bottom:18px}
+    .period-toggle button{padding:9px 16px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;font-size:.85rem;cursor:pointer;transition:.15s}
+    .period-toggle button.active,.period-toggle button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .analysis-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+    .analysis-kpi{padding:17px;border:1px solid var(--border);border-radius:16px;background:var(--panel);box-shadow:0 12px 34px rgba(15,23,42,.05)}
+    .analysis-kpi .label{font-size:.73rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:850}
+    .analysis-kpi .value{font-size:1.6rem;font-weight:900;margin-top:10px}
+    .flow-summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+    .flow-chip{padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font-size:.82rem;font-weight:700;line-height:1.5}
+    .flow-chip .flow-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:4px}
+    .flow-chip .flow-value{font-size:.95rem;font-weight:800}
+    .flow-chip.flow-in{border-left:4px solid #059669}
+    .flow-chip.flow-out{border-left:4px solid #0284c7}
+    .flow-chip.flow-waste{border-left:4px solid #dc2626}
+    .flow-chip.flow-net{border-left:4px solid #7c3aed}
+    .flow-row .flow-bars{flex:1;display:flex;flex-direction:column;gap:2px;min-width:80px}
+    .flow-row .bar-track.flow-inner{height:6px;min-width:30px}
+    .analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-bottom:18px}
+    .analysis-panel{padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--panel);box-shadow:0 12px 34px rgba(15,23,42,.05)}
+    .analysis-panel h3{margin:0 0 8px 0;font-size:1.05rem}
+    .analysis-panel .panel-sub{color:var(--muted);font-size:.82rem;margin-bottom:12px}
+    .bar-chart{display:flex;flex-direction:column;gap:8px}
+    .bar-row{display:flex;align-items:center;gap:10px}
+    .bar-label{width:120px;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar-track{flex:1;height:22px;border-radius:999px;background:color-mix(in srgb,var(--border) 50%,var(--panel));overflow:hidden;min-width:60px}
+    .bar-fill{height:100%;border-radius:999px;transition:width .3s;display:flex;align-items:center;padding-left:8px;font-size:.7rem;font-weight:800;color:#fff;white-space:nowrap}
+    .bar-value{width:70px;text-align:right;font-size:.82rem;font-weight:800}
+    .summary-strip{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    .summary-chip{padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--accent) 6%,var(--panel));font-size:.8rem;font-weight:700}
+    .search-box input{width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text)}
+    @media(max-width:850px){.analysis-kpis{grid-template-columns:repeat(2,1fr)}.analysis-grid{grid-template-columns:1fr}.analysis-hero{flex-direction:column;align-items:flex-start}.bar-label{width:80px}}
+    @media(max-width:560px){.analysis-kpis{grid-template-columns:1fr}.analysis-page{padding:14px 12px 32px}}
+  </style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Inventory Pro</div><nav class="nav"></nav></header>
+<main class="analysis-page">
+<section class="card analysis-hero"><div><p class="eyebrow">Usage analytics</p><h1>Data Analysis</h1><p>Calculate required quantity per day, week, or month based on historical consumption and wastage patterns. Helps with procurement planning and reorder optimization.</p></div></section>
+
+<div class="period-toggle" id="period-toggle">
+  <button type="button" class="active" data-period="day">Per Day</button>
+  <button type="button" data-period="week">Per Week</button>
+  <button type="button" data-period="month">Per Month</button>
+</div>
+
+<section class="analysis-kpis">
+  <div class="analysis-kpi"><div class="label">Total Items Analyzed</div><div class="value" id="ana-total-items">0</div></div>
+  <div class="analysis-kpi"><div class="label">Avg Daily Usage</div><div class="value" id="ana-avg-daily">0</div></div>
+  <div class="analysis-kpi"><div class="label">Period</div><div class="value" id="ana-period-label">Per Day</div></div>
+  <div class="analysis-kpi"><div class="label">Date Range</div><div class="value" id="ana-range-label" style="font-size:1rem">All time</div></div>
+</section>
+
+<div class="flow-summary-row">
+  <div class="flow-chip flow-in"><span class="flow-label">📥 Stock In</span><span class="flow-value" id="flow-in">0 qty · ₹0</span></div>
+  <div class="flow-chip flow-out"><span class="flow-label">📤 Stock Out</span><span class="flow-value" id="flow-out">0 qty · ₹0</span></div>
+  <div class="flow-chip flow-waste"><span class="flow-label">🗑 Wastage</span><span class="flow-value" id="flow-waste">0 qty · ₹0</span></div>
+  <div class="flow-chip flow-net"><span class="flow-label">⚖ Net Flow</span><span class="flow-value" id="flow-net">0 qty</span></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px">
+  <div class="search-box" style="flex:1;min-width:200px"><input type="search" id="analysis-search" placeholder="Search items by name…"></div>
+  <div class="analysis-controls">
+    <div class="period-toggle" id="ana-filter-toggle" style="margin-bottom:0">
+      <button type="button" class="active" data-filter="all">All Items</button>
+      <button type="button" data-filter="consumed">Has Usage</button>
+      <button type="button" data-filter="shortfall">⚠ Shortfall</button>
+      <button type="button" data-filter="no-usage">No Usage</button>
+    </div>
+    <div class="dropdown" id="ana-date-dropdown">
+      <button type="button" class="ghost-button" id="ana-date-toggle">Date ▾</button>
+      <div class="dropdown-menu" id="ana-date-menu" hidden>
+        <button data-range="7days">Last 7 days</button>
+        <button data-range="30days">Last 30 days</button>
+        <button data-range="thismonth">This month</button>
+        <button data-range="lastmonth">Last month</button>
+        <button data-range="3months">Last 3 months</button>
+        <button data-range="thisyear">This year</button>
+        <button data-range="all">All time</button>
+        <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+          <div style="font-weight:600;margin-bottom:6px;font-size:.82rem">Custom range</div>
+          <input type="date" id="ana-custom-start" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel);color:var(--text)">
+          <input type="date" id="ana-custom-end" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel);color:var(--text)">
+          <button id="ana-apply-custom" style="width:100%">Apply</button>
+        </div>
+      </div>
+    </div>
+    <div class="dropdown" id="ana-export-dropdown">
+      <button type="button" class="ghost-button" id="ana-export-toggle">Export ▾</button>
+      <div class="dropdown-menu" id="ana-export-menu" hidden>
+        <button id="ana-export-csv">Export CSV</button>
+        <button id="ana-export-print">Print</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="analysis-grid">
+  <div class="analysis-panel" id="panel-top-usage">
+    <h3>📊 Top Items by Required Qty</h3>
+    <p class="panel-sub">Items needing the highest quantity per period.</p>
+    <div class="bar-chart" id="chart-top-usage"></div>
+  </div>
+  <div class="analysis-panel" id="panel-shortfall">
+    <h3>⚠️ Shortfall Risk</h3>
+    <p class="panel-sub">Items where current stock is below the period requirement.</p>
+    <div class="bar-chart" id="chart-shortfall"></div>
+  </div>
+</div>
+
+<section class="card" style="padding:0;overflow:hidden">
+  <div style="padding:20px;border-bottom:1px solid var(--border)"><h2 style="margin:0;font-size:1.1rem">Detailed Analysis</h2><p style="margin:5px 0 0;color:var(--muted);font-size:.82rem">Per-item consumption patterns, required quantity, and shortfall calculations.</p></div>
+  <div class="table-wrap">
+    <table class="data-table analysis-table">
+      <thead><tr><th>Item</th><th>Category</th><th>Current Qty</th><th style="text-align:center">Stock In</th><th style="text-align:center">Stock Out</th><th style="text-align:center">Wastage</th><th style="text-align:center">Total Used</th><th style="text-align:center">Required</th><th style="text-align:center">Shortfall</th></tr></thead>
+      <tbody id="analysis-table"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data-analysis.js"></script>
+</body>
+</html>

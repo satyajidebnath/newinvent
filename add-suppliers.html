@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Create Suppliers</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav">
+      <a href="index.html">Dashboard</a>
+      <a href="inventory.html">Inventory</a>
+      <a href="add-items.html">Create Items</a>
+      <a href="add-categories.html">Create Categories</a>
+      <a href="add-units.html">Create Units</a>
+      <a href="add-suppliers.html" aria-current="page">Create Suppliers</a>
+      <a href="categories.html">Categories</a>
+      <a href="suppliers.html">Suppliers</a>
+      <a href="#" id="logout-link">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container page">
+    <section class="hero">
+      <h1>Create Suppliers</h1>
+      <p>Add many suppliers, then save them together in one click.</p>
+      <nav class="page-nav" aria-label="Supplier actions">
+        <button type="button" class="action-button action-primary" data-add-row>+ Add More</button>
+        <button type="submit" form="batch-form" class="action-button">Save All</button>
+        <a class="action-link" href="suppliers.html">Back to Suppliers</a>
+      </nav>
+    </section>
+
+    <section class="card builder-card">
+      <form id="batch-form" class="stack">
+        <div id="batch-rows" class="item-rows"></div>
+        <div class="builder-actions">
+          <button type="button" class="action-button action-primary" data-add-row>+ Add More</button>
+          <button type="submit" class="action-button">Save All Suppliers</button>
+        </div>
+        <p id="batch-message" class="status-message" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    window.BatchBuilderConfig = {
+      storeName: 'suppliers',
+      keyField: 'name',
+      keyLabel: 'supplier name',
+      rowLabel: 'Supplier',
+      savedLabel: 'suppliers',
+      fields: [
+        { name: 'name', label: 'Supplier name', type: 'text', placeholder: 'Anushtthan', required: true },
+        { name: 'phone', label: 'Phone', type: 'text', placeholder: '9000000001', required: true },
+        { name: 'address', label: 'Address', type: 'text', placeholder: 'Kolkata', required: false },
+        { name: 'group', label: 'Sells Group (optional)', type: 'select', placeholder: 'Select group', required: false },
+        { name: 'bankName', label: 'Bank Name (optional)', type: 'text', placeholder: 'State Bank', required: false },
+        { name: 'bankAccount', label: 'Bank Account (optional)', type: 'text', placeholder: '1234567890', required: false },
+        { name: 'bankIfsc', label: 'Bank IFSC (optional)', type: 'text', placeholder: 'SBIN000000', required: false }
+      ]
+    };
+  </script>
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/add-batch.js"></script>
+</body>
+</html>

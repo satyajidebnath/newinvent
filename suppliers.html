@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suppliers | Inventory Pro</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+  <style>
+    .suppliers-page{max-width:1440px;margin:0 auto;padding:24px 18px 42px}
+    .suppliers-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:26px;margin-bottom:18px}
+    .suppliers-hero h1{margin:0;font-size:clamp(1.7rem,3vw,2.25rem);letter-spacing:-.04em}
+    .suppliers-hero p{margin:8px 0 0;color:var(--muted);line-height:1.6}
+    .supplier-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+    .supplier-kpi{padding:17px;border:1px solid var(--border);border-radius:16px;background:var(--panel);box-shadow:0 12px 34px rgba(15,23,42,.05)}
+    .supplier-kpi .label{font-size:.73rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:850}
+    .supplier-kpi .value{font-size:1.6rem;font-weight:900;margin-top:10px}
+    .supplier-panel{padding:0;overflow:hidden}
+    .supplier-panel-head{padding:20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .supplier-panel-head h2{margin:0;font-size:1.1rem}
+    .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .modal-card .panel-header{padding:0 0 16px 0}
+    @media(max-width:850px){.supplier-kpis{grid-template-columns:repeat(2,1fr)}.suppliers-hero{flex-direction:column;align-items:flex-start}}@media(max-width:560px){.supplier-kpis{grid-template-columns:1fr}.suppliers-page{padding:14px 12px 32px}}
+  </style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Inventory Pro</div><nav class="nav"></nav></header>
+<main class="suppliers-page">
+  <section class="card suppliers-hero"><div><p class="eyebrow">Vendor management</p><h1>Suppliers</h1><p>Manage supplier master records, track dues, and process payments.</p></div><div style="display:flex;gap:8px"><a class="action-button action-primary" href="add-suppliers.html">＋ Add Supplier</a><div style="position:relative"><button type="button" id="page-export-toggle" class="action-button">Export ▾</button><div id="page-export-menu" hidden style="position:absolute;right:0;top:48px;background:var(--panel);border:1px solid var(--border);padding:8px;border-radius:12px;z-index:999;min-width:160px;box-shadow:0 16px 40px rgba(15,23,42,.15)"><button type="button" id="page-export-print" class="table-action" style="display:block;width:100%;margin-bottom:4px">Print</button><button type="button" id="page-export-csv" class="table-action" style="display:block;width:100%">Export CSV</button></div></div></div></section>
+  <section class="supplier-kpis"><div class="supplier-kpi"><div class="label">Total Suppliers</div><div class="value" id="sup-total">0</div></div><div class="supplier-kpi"><div class="label">Total Dues</div><div class="value" id="sup-dues">₹0</div></div><div class="supplier-kpi"><div class="label">Total Paid</div><div class="value" id="sup-paid">₹0</div></div></section>
+  <section class="card supplier-panel"><div class="supplier-panel-head"><div><h2>Supplier Register</h2><p style="margin:5px 0 0;color:var(--muted);font-size:.82rem">All supplier records with outstanding balances and payment tracking.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Supplier</th><th>Sells</th><th>Phone</th><th>Amount Due</th><th>Actions</th></tr></thead><tbody id="suppliers-table"></tbody></table></div></section>
+</main>
+
+<div class="modal-backdrop" id="vouchers-modal" hidden><div class="modal-card card" style="width:min(820px,96vw);max-height:92vh;overflow:auto"><div class="panel-header"><div><p class="eyebrow">Supplier transactions</p><h2 id="vouchers-title" style="margin:0">Vouchers</h2></div><button type="button" class="ghost-button" id="close-vouchers">Close</button></div><div id="vouchers-body"></div></div></div>
+
+<div class="modal-backdrop" id="payment-modal" hidden><div class="modal-card card" style="width:min(520px,96vw)"><div class="panel-header"><div><p class="eyebrow">Record payment</p><h2 id="payment-title" style="margin:0">Make Payment</h2></div><button type="button" class="ghost-button" id="cancel-payment">Close</button></div><form id="payment-form" class="stack"><input type="hidden" id="payment-supplier" name="supplier"><label><span style="display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:7px">Amount</span><input id="payment-amount" name="amount" type="text" inputmode="decimal" required></label><label><span style="display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:7px">Date</span><input id="payment-date" name="date" type="date" required></label><label><span style="display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:7px">Payment Mode</span><select id="payment-mode" name="mode"><option value="cash">Cash</option><option value="bank">Bank</option><option value="upi">UPI</option><option value="card">Card</option></select></label><label><span style="display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:7px">Reference/Ref ID</span><input id="payment-ref" name="ref" type="text"></label><div class="builder-actions" style="margin-top:16px;justify-content:flex-end"><button type="submit" class="action-button action-primary">Save Payment</button></div></form></div></div>
+
+<div class="modal-backdrop" id="supplier-modal" hidden><div class="modal-card card" style="width:min(680px,96vw)"><div class="panel-header"><div><p class="eyebrow">Supplier record</p><h2 id="supplier-title" style="margin:0">Supplier Details</h2></div><button type="button" class="ghost-button" id="close-supplier">Close</button></div><div id="supplier-body"></div></div></div>
+
+<script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+<script src="js/common.js"></script>
+<script src="js/suppliers.js"></script>
+</body>
+</html>

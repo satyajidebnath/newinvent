@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventory Pro | Dashboard</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/tables.css"><link rel="stylesheet" href="css/dashboard.css"><link rel="stylesheet" href="css/app-modern.css">
+<style>
+:root{--glow-blue:rgba(37,99,235,.18);--glow-purple:rgba(124,58,237,.16);--glow-amber:rgba(245,158,11,.16);--glow-red:rgba(239,68,68,.14);--glow-green:rgba(16,185,129,.14);--glow-cyan:rgba(6,182,212,.14)}
+.dashboard{max-width:1520px;margin:0 auto;padding:20px clamp(12px,2vw,24px) 48px}
+/* ===== HERO ===== */
+.dash-hero{display:grid;grid-template-columns:1.35fr .85fr;gap:16px;margin-bottom:18px}
+.hero-main,.hero-side,.kpi,.dash-panel{background:var(--panel);border:1px solid var(--border);border-radius:24px;box-shadow:0 16px 48px rgba(15,23,42,.055)}
+.hero-main{position:relative;overflow:hidden;padding:32px 30px}
+.hero-main::before{content:'';position:absolute;right:-140px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.14),transparent 62%)}
+.hero-main::after{content:'';position:absolute;left:-80px;bottom:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.08),transparent 60%);pointer-events:none}
+.hero-main>*{position:relative;z-index:1}
+.eyebrow{margin:0 0 8px;color:var(--accent);font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.14em}
+.hero-main h1{margin:0;font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.04em;line-height:1.15}
+.hero-main p{max-width:680px;color:var(--muted);line-height:1.6;margin:8px 0 0;font-size:.92rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hero-actions .action-button{border-radius:13px;padding:10px 17px;font-size:.85rem;font-weight:700;box-shadow:0 5px 16px rgba(15,23,42,.06);min-height:40px}
+.hero-actions .action-primary{background:linear-gradient(135deg,#2563eb,#6366f1);color:#fff;border:none;box-shadow:0 8px 26px rgba(37,99,235,.25)}
+.hero-side{padding:22px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--panel),color-mix(in srgb,var(--accent) 8%,var(--panel)));position:relative;overflow:hidden}
+.hero-side::after{content:'';position:absolute;right:-40px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:linear-gradient(135deg,rgba(99,102,241,.12),transparent);pointer-events:none}
+.hero-side>*{position:relative;z-index:1}
+.live-dot{display:inline-flex;align-items:center;gap:8px;color:#059669;font-weight:800;font-size:.76rem}
+.live-dot::before{content:'';width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 0 5px rgba(16,185,129,.14);animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{box-shadow:0 0 0 4px rgba(16,185,129,.14)}50%{box-shadow:0 0 0 11px rgba(16,185,129,.04)}}
+.clock{font-size:clamp(2rem,4.5vw,3.2rem);font-weight:900;letter-spacing:-.06em;margin:12px 0 2px;font-variant-numeric:tabular-nums}
+.clock-date{color:var(--muted);font-size:.88rem;margin-bottom:6px}
+.hero-weather{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.hero-stat{text-align:center;padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 5%,var(--panel));border:1px solid var(--border);flex:1;min-width:70px}
+.hero-stat .val{font-size:1.05rem;font-weight:900;display:block}
+.hero-stat .lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;display:block}
+/* ===== INSIGHT BAR ===== */
+.insight-bar{display:flex;align-items:center;gap:12px;padding:14px 20px;background:linear-gradient(135deg,color-mix(in srgb,#fbbf24 8%,var(--panel)),color-mix(in srgb,#f59e0b 5%,var(--panel)));border:1px solid rgba(245,158,11,.3);border-radius:18px;margin-bottom:16px;font-size:.88rem;font-weight:700;box-shadow:0 6px 20px rgba(245,158,11,.06)}
+.insight-bar.warn{background:linear-gradient(135deg,color-mix(in srgb,#f87171 8%,var(--panel)),color-mix(in srgb,#ef4444 5%,var(--panel)));border-color:rgba(239,68,68,.3);box-shadow:0 6px 20px rgba(239,68,68,.06)}
+.insight-bar.ok{background:linear-gradient(135deg,color-mix(in srgb,#34d399 7%,var(--panel)),color-mix(in srgb,#10b981 4%,var(--panel)));border-color:rgba(16,185,129,.25);box-shadow:0 6px 20px rgba(16,185,129,.04)}
+.insight-bar .insight-icon{font-size:1.3rem;flex:0 0 auto}
+.insight-bar .insight-text{flex:1}
+.insight-bar .insight-cta{flex:0 0 auto}
+.insight-bar .insight-cta a{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--panel);color:var(--text);text-decoration:none;font-size:.78rem;font-weight:700;border:1px solid var(--border);transition:.15s;white-space:nowrap}
+.insight-bar .insight-cta a:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* ===== KPI ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{padding:16px 18px;min-height:130px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:pointer}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 20px 48px rgba(15,23,42,.08)}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:0 3px 3px 0;background:var(--kpi-color,var(--accent))}
+.kpi::after{content:'';position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--kpi-color,var(--accent)) 7%,var(--panel));pointer-events:none}
+.kpi-head{display:flex;justify-content:space-between;gap:8px}
+.kpi-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted)}
+.kpi-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--kpi-color,var(--accent)) 13%,var(--panel));color:var(--kpi-color,var(--accent));font-weight:900;font-size:.85rem}
+.kpi-value{font-size:1.5rem;font-weight:900;margin-top:12px;letter-spacing:-.04em}
+.kpi-note{font-size:.72rem;color:var(--muted);margin-top:3px}
+/* ===== FLOW SUMMARY ===== */
+.dash-flow-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.dash-flow-card{padding:16px 18px;border:1px solid var(--border);border-radius:18px;background:var(--panel);box-shadow:0 10px 30px rgba(15,23,42,.04)}
+.dash-flow-head{display:flex;align-items:center;gap:7px;margin-bottom:10px}
+.dash-flow-icon{font-size:1rem}
+.dash-flow-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted)}
+.dash-flow-metrics{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+.dash-flow-metrics:last-of-type{border-bottom:none}
+.dash-flow-qty{font-size:.95rem;font-weight:800}
+.dash-flow-meta{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dash-flow-amount{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:.82rem;font-weight:800;color:var(--text)}
+#dash-flow-in{border-left:4px solid #059669}
+#dash-flow-out{border-left:4px solid #0284c7}
+#dash-flow-waste{border-left:4px solid #dc2626}
+#dash-flow-net{border-left:4px solid #7c3aed}
+.kpi-sub{display:flex;align-items:center;gap:5px;font-size:.68rem;font-weight:800;margin-top:6px;padding:2px 7px;border-radius:999px;width:fit-content}
+.kpi-sub.up{background:rgba(16,185,129,.08);color:#059669}
+.kpi-sub.down{background:rgba(239,68,68,.08);color:#dc2626}
+/* ===== GRID ===== */
+.dash-grid{display:grid;grid-template-columns:1.25fr .95fr;gap:14px;margin-top:14px}
+.dash-full{grid-column:1/-1}
+.dash-panel{padding:20px}
+.panel-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.panel-title h2{margin:0;font-size:1rem;font-weight:800}
+.panel-title p{margin:3px 0 0;color:var(--muted);font-size:.78rem}
+/* ===== CHART ===== */
+.chart-wrap{height:200px;display:flex;align-items:end;gap:6px;padding:6px 4px 4px;border-bottom:1px solid var(--border);position:relative}
+.chart-wrap::before{content:'';position:absolute;left:0;right:0;bottom:-1px;height:35px;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 3%,transparent),transparent);pointer-events:none;border-radius:0 0 4px 4px}
+.chart-legend{display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:.68rem;font-weight:700}
+.chart-legend span{display:flex;align-items:center;gap:5px}
+.chart-legend .swatch{display:inline-block;width:10px;height:10px;border-radius:3px}
+.bar-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px;transition:.15s}
+.bar-col:hover .bar{filter:brightness(1.12);box-shadow:0 0 10px rgba(37,99,235,.16)}
+.bar{width:100%;max-width:38px;border-radius:9px 9px 3px 3px;min-height:4px;transition:height .35s ease,filter .15s}
+.bar-label{font-size:.63rem;color:var(--muted);font-weight:650}
+.bar-value{font-size:.63rem;font-weight:800}
+/* ===== ALERTS ===== */
+.alerts{display:grid;gap:7px}
+.alert{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:13px;border:1px solid var(--border);transition:.15s}
+.alert:hover{transform:translateX(3px)}
+.alert.warn{background:rgba(245,158,11,.04);border-color:rgba(245,158,11,.2)}
+.alert.danger{background:rgba(239,68,68,.04);border-color:rgba(239,68,68,.2)}
+.alert.good{background:rgba(16,185,129,.04);border-color:rgba(16,185,129,.2)}
+.alert-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:1.1rem;font-weight:900;flex:0 0 auto}
+.alert.warn .alert-icon{background:rgba(245,158,11,.11);color:#d97706}
+.alert.danger .alert-icon{background:rgba(239,68,68,.11);color:#dc2626}
+.alert.good .alert-icon{background:rgba(16,185,129,.11);color:#059669}
+.alert strong{display:block;font-size:.85rem}
+.alert span{color:var(--muted);font-size:.72rem;margin-top:1px;display:block}
+/* ===== ACTIVITY ===== */
+.activity-list{display:grid;gap:7px}
+.activity{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--border);border-radius:13px;transition:transform .15s,box-shadow .15s}
+.activity:hover{transform:translateX(3px);box-shadow:0 6px 20px rgba(15,23,42,.05);border-color:color-mix(in srgb,var(--accent) 15%,var(--border))}
+.activity-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:.8rem;flex:0 0 auto}
+.activity-main{min-width:0;flex:1}
+.activity-main strong{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.activity-main span{display:block;color:var(--muted);font-size:.7rem;margin-top:1px}
+.activity-value{font-weight:800;font-size:.78rem;flex:0 0 auto;text-align:right}
+/* ===== TOP MOVERS MINI ===== */
+.movers-mini-list{display:grid;gap:6px}
+.movers-mini-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:11px;transition:.15s;font-size:.8rem}
+.movers-mini-item:hover{transform:translateX(3px);border-color:color-mix(in srgb,var(--accent) 20%,var(--border))}
+.movers-mini-rank{font-weight:900;font-size:.85rem;width:22px;text-align:center;flex:0 0 auto}
+.movers-mini-name{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.movers-mini-qty{font-weight:800;flex:0 0 auto;font-size:.78rem}
+.movers-mini-bar{width:40px;height:5px;border-radius:999px;flex:0 0 auto;overflow:hidden}
+.movers-mini-bar-fill{height:100%;border-radius:999px}
+
+/* ===== QUICK ===== */
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.quick{padding:14px;border:1px solid var(--border);border-radius:15px;text-decoration:none;color:inherit;background:linear-gradient(150deg,var(--panel),color-mix(in srgb,var(--accent) 3%,var(--panel)));transition:.2s;position:relative;overflow:hidden}
+.quick:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 25%,var(--border));box-shadow:0 14px 32px rgba(37,99,235,.08)}
+.quick::after{content:'';position:absolute;right:-20px;top:-20px;width:60px;height:60px;border-radius:50%;background:color-mix(in srgb,var(--accent) 4%,transparent);pointer-events:none;transition:.2s}
+.quick:hover::after{width:80px;height:80px}
+.quick b{display:block;margin-bottom:3px;font-size:.88rem}
+.quick span{color:var(--muted);font-size:.72rem;line-height:1.5}
+
+/* ===== SUPPLIER DUE MINI ===== */
+.due-mini-list{display:grid;gap:6px}
+.due-mini-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;font-size:.79rem}
+.due-mini-name{flex:1;font-weight:650}
+.due-mini-amount{font-weight:800;color:#dc2626}
+
+@media(max-width:1200px){.dash-hero{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}.dash-grid{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}.dash-flow-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.dashboard{padding:14px 10px 32px}.hero-main,.hero-side,.dash-panel{padding:16px}.kpi-grid,.quick-grid,.dash-flow-row{grid-template-columns:1fr}.hero-actions .action-button{flex:1 1 100%}.insight-bar{flex-direction:column;align-items:flex-start;gap:8px}.insight-bar .insight-cta{align-self:flex-end}}
+</style>
+</head><body>
+<header class="topbar"><div class="brand">Inventory Pro</div><nav class="nav"></nav></header>
+<main class="dashboard">
+
+<!-- HERO -->
+<section class="dash-hero">
+  <div class="hero-main">
+    <p class="eyebrow">⚡ Store control centre</p>
+    <h1>Good management starts with clean stock data.</h1>
+    <p>Monitor inventory, purchasing, consumption and wastage from one connected workspace. Every metric below is calculated from your live IndexedDB records.</p>
+    <div class="hero-actions">
+      <a class="action-button action-primary" href="stock-in.html">＋ Stock In</a>
+      <a class="action-button" href="stock-out.html">↗ Stock Out</a>
+      <a class="action-button" href="wastage.html">△ Wastage</a>
+      <a class="action-button" href="top-movers.html">📊 Analytics</a>
+      <a class="action-button" href="reports.html">▤ Reports</a>
+    </div>
+  </div>
+  <div class="hero-side">
+    <div>
+      <span class="live-dot">LIVE DATABASE</span>
+      <div class="clock" id="dashboard-clock-time">--:--:--</div>
+      <div class="clock-date" id="dashboard-clock-date">Loading date…</div>
+      <div class="hero-weather">
+        <div class="hero-stat"><span class="val" id="hero-items">0</span><span class="lbl">Items</span></div>
+        <div class="hero-stat"><span class="val" id="hero-valuation">₹0</span><span class="lbl">Value</span></div>
+        <div class="hero-stat"><span class="val" id="hero-low">0</span><span class="lbl">Low</span></div>
+        <div class="hero-stat"><span class="val" id="hero-out">0</span><span class="lbl">Out</span></div>
+      </div>
+    </div>
+    <div style="color:var(--muted);font-size:.7rem;margin-top:12px;display:flex;align-items:center;gap:5px">
+      <span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#10b981;"></span> IndexedDB · Inventory Pro
+    </div>
+  </div>
+</section>
+
+<!-- SMART INSIGHT BAR -->
+<div class="insight-bar" id="insight-bar">
+  <div class="insight-icon" id="insight-icon">💡</div>
+  <div class="insight-text" id="insight-text">Loading insights...</div>
+  <div class="insight-cta" id="insight-cta"></div>
+</div>
+
+<!-- FLOW SUMMARY -->
+<div class="dash-flow-row">
+  <div class="dash-flow-card" id="dash-flow-in">
+    <div class="dash-flow-head"><span class="dash-flow-icon">📥</span><span class="dash-flow-label">Stock In</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-in-daily">₹0</span><span class="dash-flow-meta">/ day</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-in-weekly">₹0</span><span class="dash-flow-meta">/ week</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-in-monthly">₹0</span><span class="dash-flow-meta">/ month</span></div>
+    <div class="dash-flow-amount" id="flow-in-amount">₹0</div>
+  </div>
+  <div class="dash-flow-card" id="dash-flow-out">
+    <div class="dash-flow-head"><span class="dash-flow-icon">📤</span><span class="dash-flow-label">Stock Out</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-out-daily">₹0</span><span class="dash-flow-meta">/ day</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-out-weekly">₹0</span><span class="dash-flow-meta">/ week</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-out-monthly">₹0</span><span class="dash-flow-meta">/ month</span></div>
+    <div class="dash-flow-amount" id="flow-out-amount">₹0</div>
+  </div>
+  <div class="dash-flow-card" id="dash-flow-waste">
+    <div class="dash-flow-head"><span class="dash-flow-icon">🗑</span><span class="dash-flow-label">Wastage</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-waste-daily">₹0</span><span class="dash-flow-meta">/ day</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-waste-weekly">₹0</span><span class="dash-flow-meta">/ week</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-waste-monthly">₹0</span><span class="dash-flow-meta">/ month</span></div>
+    <div class="dash-flow-amount" id="flow-waste-amount">₹0</div>
+  </div>
+  <div class="dash-flow-card" id="dash-flow-net">
+    <div class="dash-flow-head"><span class="dash-flow-icon">⚖</span><span class="dash-flow-label">Net Flow</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-net-daily">₹0</span><span class="dash-flow-meta">/ day</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-net-weekly">₹0</span><span class="dash-flow-meta">/ week</span></div>
+    <div class="dash-flow-metrics"><span class="dash-flow-qty" id="flow-net-monthly">₹0</span><span class="dash-flow-meta">/ month</span></div>
+    <div class="dash-flow-amount" id="flow-net-amount">—</div>
+  </div>
+</div>
+
+<!-- KPI GRID - 8 cards -->
+<section class="kpi-grid">
+<article class="kpi" style="--kpi-color:#2563eb"><div class="kpi-head"><div class="kpi-label">Inventory Items</div><div class="kpi-icon">▦</div></div><div class="kpi-value" id="metric-items">0</div><div class="kpi-note">Active items · <span id="metric-categories">0</span> categories</div></article>
+<article class="kpi" style="--kpi-color:#7c3aed"><div class="kpi-head"><div class="kpi-label">Stock Value</div><div class="kpi-icon">₹</div></div><div class="kpi-value" id="metric-stock-valuation">₹0</div><div class="kpi-note">Avg ₹<span id="metric-avg-price">0</span> / item</div></article>
+<article class="kpi" style="--kpi-color:#d97706"><div class="kpi-head"><div class="kpi-label">Low Stock</div><div class="kpi-icon">!</div></div><div class="kpi-value" id="metric-low-stock">0</div><div class="kpi-note" id="metric-low-pct">of total items</div></article>
+<article class="kpi" style="--kpi-color:#dc2626"><div class="kpi-head"><div class="kpi-label">Out of Stock</div><div class="kpi-icon">0</div></div><div class="kpi-value" id="metric-out-stock">0</div><div class="kpi-note">Needs immediate replenishment</div></article>
+
+<article class="kpi" style="--kpi-color:#059669"><div class="kpi-head"><div class="kpi-label">Today — Stock In</div><div class="kpi-icon">↓</div></div><div class="kpi-value" id="metric-stock-in">0</div><div class="kpi-note" id="note-stock-in">0 qty · ₹0</div></article>
+<article class="kpi" style="--kpi-color:#0284c7"><div class="kpi-head"><div class="kpi-label">Today — Stock Out</div><div class="kpi-icon">↑</div></div><div class="kpi-value" id="metric-stock-out">0</div><div class="kpi-note" id="note-stock-out">0 qty · ₹0</div></article>
+<article class="kpi" style="--kpi-color:#e11d48"><div class="kpi-head"><div class="kpi-label">Today — Wastage</div><div class="kpi-icon">🗑</div></div><div class="kpi-value" id="metric-wastage">0</div><div class="kpi-note" id="note-wastage">0 qty · ₹0</div></article>
+<article class="kpi" style="--kpi-color:#8b5cf6"><div class="kpi-head"><div class="kpi-label">Expiry This Month</div><div class="kpi-icon">⌛</div></div><div class="kpi-value" id="metric-expiry-month">0</div><div class="kpi-note" id="note-expiry">0 qty · ₹0</div></article>
+</section>
+
+<!-- ROW 1: Chart + Health -->
+<section class="dash-grid">
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>📈 7-Day Stock Movement</h2><p>Inward vs outward quantity per day. Hover for details.</p></div><a class="action-link" href="reports.html">Reports →</a></div>
+    <div class="chart-wrap" id="movement-chart"></div>
+    <div class="chart-legend"><span><span class="swatch" style="background:linear-gradient(180deg,#6366f1,#2563eb)"></span>Stock In</span><span><span class="swatch" style="background:linear-gradient(180deg,#38bdf8,#0284c7)"></span>Stock Out</span></div>
+  </div>
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>🏥 Stock Health</h2><p>Items needing attention right now.</p></div><a class="action-link" href="inventory.html">Inventory →</a></div>
+    <div class="alerts" id="stock-alerts"></div>
+  </div>
+</section>
+
+<!-- ROW 2: Top Movers Today + Supplier Dues -->
+<section class="dash-grid">
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>🔥 Today's Top Movers</h2><p>Most active items today by quantity.</p></div><a class="action-link" href="top-movers.html">Top Movers →</a></div>
+    <div class="movers-mini-list" id="today-movers"></div>
+  </div>
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>💰 Supplier Dues</h2><p>Top outstanding balances.</p></div><a class="action-link" href="suppliers.html">Suppliers →</a></div>
+    <div class="due-mini-list" id="supplier-dues-mini"></div>
+  </div>
+</section>
+
+<!-- ROW 3: Recent Activity + Quick Ops -->
+<section class="dash-grid">
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>🕐 Recent Activity</h2><p>Latest movements across all modules.</p></div><a class="action-link" href="records.html">All records →</a></div>
+    <div class="activity-list" id="recent-activity"></div>
+  </div>
+  <div class="dash-panel">
+    <div class="panel-title"><div><h2>⚡ Quick Operations</h2><p>Common tasks for the store desk.</p></div></div>
+    <div class="quick-grid">
+      <a class="quick" href="stock-adjustment.html"><b>📐 Physical Count</b><span>Reconcile stock with physical counts.</span></a>
+      <a class="quick" href="data-analysis.html"><b>🔍 Data Analysis</b><span>Required qty per day/week/month.</span></a>
+      <a class="quick" href="manage-items.html"><b>📦 Item Master</b><span>Add or maintain inventory items.</span></a>
+      <a class="quick" href="settings.html"><b>⚙️ Settings</b><span>Configure app preferences.</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+<script src="js/firebase-init.js"></script><script src="js/db.js"></script><script src="js/common.js"></script><script src="js/dashboard.js"></script>
+</body></html>

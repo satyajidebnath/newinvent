@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Cost | Inventory Pro</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+  <style>
+    .fc-page{max-width:1440px;margin:0 auto;padding:24px 18px 48px}
+    .fc-hero{padding:26px;margin-bottom:18px}
+    .fc-hero h1{margin:0;font-size:clamp(1.7rem,3vw,2.25rem);letter-spacing:-.04em}
+    .fc-hero p{margin:8px 0 0;color:var(--muted);line-height:1.6}
+    .fc-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+    .fc-controls .ghost-button{border:1px solid var(--border);background:var(--panel);border-radius:12px;min-height:42px;padding:0 16px;font-weight:650;cursor:pointer;color:var(--text);transition:.15s;white-space:nowrap}
+    .fc-controls .ghost-button:hover{border-color:var(--accent)}
+    .dropdown{position:relative}
+    .dropdown-menu{display:none;position:absolute;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.18);padding:10px;z-index:100;min-width:220px;right:0;top:48px}
+    .dropdown-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text);border:1px solid transparent;font-weight:650;cursor:pointer;font-size:.88rem}
+    .dropdown-menu button:hover{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:var(--border)}
+    .sales-input-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:16px}
+    .sales-field{display:flex;flex-direction:column;gap:4px}
+    .sales-field label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted)}
+    .sales-field input{padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;font-size:.9rem;width:160px}
+    .sales-field input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+    .sales-note{font-size:.73rem;color:var(--muted);font-weight:600;padding:8px 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 4%,var(--panel));border:1px solid var(--border);line-height:1.5}
+
+    .fc-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+    .fc-summary-card{padding:14px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);position:relative;overflow:hidden}
+    .fc-summary-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:0 3px 3px 0}
+    .fc-summary-card:nth-child(1)::before{background:#7c3aed}
+    .fc-summary-card:nth-child(2)::before{background:#059669}
+    .fc-summary-card:nth-child(3)::before{background:#dc2626}
+    .fc-summary-card:nth-child(4)::before{background:#f59e0b}
+    .fc-card-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted);margin-bottom:5px}
+    .fc-card-value{font-size:1.35rem;font-weight:900;letter-spacing:-.03em}
+    .fc-card-meta{font-size:.69rem;color:var(--muted);margin-top:2px;line-height:1.4}
+
+    .fc-balance-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    .fc-balance-card{padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:14px}
+    .fc-balance-card .bal-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted)}
+    .fc-balance-card .bal-value{font-size:1.2rem;font-weight:900}
+    .fc-balance-card .bal-sub{font-size:.68rem;color:var(--muted)}
+
+    .fc-hero-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+    .fc-ring-wrap{flex:0 0 auto;text-align:center}
+    .fc-ring{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+    .fc-ring-inner{width:100px;height:100px;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .fc-ring-inner .big{font-size:2.2rem;font-weight:900;letter-spacing:-.05em;line-height:1}
+    .fc-ring-inner .small{font-size:.7rem;font-weight:800;color:var(--muted);margin-top:2px}
+    .fc-ring-inner .variance{font-size:.68rem;font-weight:800;margin-top:1px}
+
+    .bar-stack{display:flex;flex-direction:column;gap:6px}
+    .bar-row{display:flex;align-items:center;gap:8px}
+    .bar-label{width:115px;font-size:.75rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar-track{flex:1;height:22px;border-radius:999px;background:color-mix(in srgb,var(--border) 50%,var(--panel));overflow:hidden;min-width:50px}
+    .bar-fill{height:100%;border-radius:999px;display:flex;align-items:center;padding-left:8px;font-size:.67rem;font-weight:800;color:#fff;white-space:nowrap;transition:width .3s}
+    .bar-value{width:70px;text-align:right;font-size:.78rem;font-weight:800}
+    .fc-section h3{margin:0 0 6px 0;font-size:1.05rem}
+    .fc-legend{display:flex;gap:18px;margin-bottom:10px;font-size:.72rem;font-weight:700}
+    .fc-legend span{display:flex;align-items:center;gap:5px}
+    .fc-legend .swatch{display:inline-block;width:12px;height:12px;border-radius:3px}
+
+    @media(max-width:900px){.fc-summary{grid-template-columns:repeat(2,1fr)}.fc-balance-row{grid-template-columns:1fr}}
+    @media(max-width:600px){.fc-summary{grid-template-columns:1fr}.fc-page{padding:14px 12px 32px}.bar-label{width:80px}.sales-input-row{flex-direction:column;align-items:stretch}.sales-field input{width:100%}}
+  </style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Inventory Pro</div><nav class="nav"></nav></header>
+<main class="fc-page">
+
+<section class="card fc-hero">
+  <p class="eyebrow">Cost Analytics</p>
+  <h1>Food Cost</h1>
+  <p>Enter total sales for any date range to calculate your food cost percentage. Opening balance, closing balance, purchase, consumption and wastage costs are pulled from your inventory records automatically.</p>
+</section>
+
+<!-- DATE + SALES INPUT -->
+<div class="fc-controls">
+  <div class="dropdown" id="fc-date-dropdown">
+    <button type="button" class="ghost-button" id="fc-date-toggle">Date ▾</button>
+    <div class="dropdown-menu" id="fc-date-menu">
+      <button data-range="7days">Last 7 days</button>
+      <button data-range="30days">Last 30 days</button>
+      <button data-range="thismonth">This month</button>
+      <button data-range="lastmonth">Last month</button>
+      <button data-range="thisyear">This year</button>
+      <button data-range="all">All time</button>
+      <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+        <div style="font-weight:600;margin-bottom:6px;font-size:.82rem">Custom range</div>
+        <input type="date" id="fc-custom-start" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel);color:var(--text)">
+        <input type="date" id="fc-custom-end" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--panel);color:var(--text)">
+        <button id="fc-apply-custom" style="width:100%">Apply</button>
+      </div>
+    </div>
+  </div>
+  <div class="dropdown" id="fc-export-dropdown">
+    <button type="button" class="ghost-button" id="fc-export-toggle">📥 Export ▾</button>
+    <div class="dropdown-menu" id="fc-export-menu" style="min-width:240px">
+      <button id="fc-export-csv" style="display:flex;align-items:center;gap:10px"><span style="font-size:1.1rem">📊</span> Export CSV (Excel-ready)</button>
+      <button id="fc-export-pdf" style="display:flex;align-items:center;gap:10px"><span style="font-size:1.1rem">🖨️</span> Print / Save as PDF</button>
+      <button id="fc-export-copy" style="display:flex;align-items:center;gap:10px"><span style="font-size:1.1rem">📋</span> Copy Summary to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<div class="sales-input-row">
+  <div class="sales-field">
+    <label>💰 Total Sales (₹)</label>
+    <input type="number" id="fc-sales-input" placeholder="0" min="0" step="0.01">
+  </div>
+  <div class="sales-note" style="margin-bottom:2px">
+    👈 Enter total sales for this date range.<br>Food Cost % = (Consumed + Wasted) ÷ Sales × 100
+  </div>
+</div>
+
+<!-- Opening & Closing Balance -->
+<div class="fc-balance-row">
+  <div class="fc-balance-card">
+    <div>
+      <div class="bal-label">🔓 Opening Stock Value</div>
+      <div class="bal-value" id="fc-opening">₹0</div>
+      <div class="bal-sub">As on start of period — computed from all items qty × avg cost</div>
+    </div>
+  </div>
+  <div class="fc-balance-card">
+    <div>
+      <div class="bal-label">🔒 Closing Stock Value</div>
+      <div class="bal-value" id="fc-closing">₹0</div>
+      <div class="bal-sub" id="fc-closing-meta">Opening + Purchases − Consumed − Wasted</div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<section class="fc-summary">
+  <div class="fc-summary-card">
+    <div class="fc-card-label">📥 Purchases</div>
+    <div class="fc-card-value" id="fc-purchases">₹0</div>
+    <div class="fc-card-meta" id="fc-purchases-meta">0 qty · 0 vouchers</div>
+  </div>
+  <div class="fc-summary-card">
+    <div class="fc-card-label">📤 Consumption Cost</div>
+    <div class="fc-card-value" id="fc-consumed">₹0</div>
+    <div class="fc-card-meta" id="fc-consumed-meta">0 qty consumed</div>
+  </div>
+  <div class="fc-summary-card">
+    <div class="fc-card-label">🗑 Wastage Cost</div>
+    <div class="fc-card-value" id="fc-wastage">₹0</div>
+    <div class="fc-card-meta" id="fc-wastage-meta">0 qty wasted</div>
+  </div>
+  <div class="fc-summary-card" id="fc-foodcost-card">
+    <div class="fc-card-label">🎯 Food Cost %</div>
+    <div class="fc-card-value" id="fc-rate">—</div>
+    <div class="fc-card-meta" id="fc-rate-meta">Enter sales to calculate</div>
+  </div>
+</section>
+
+<!-- Food Cost % Visual Ring -->
+<section class="card" style="padding:22px 24px;margin-bottom:16px">
+  <div class="fc-hero-row">
+    <div class="fc-ring-wrap">
+      <div class="fc-ring" id="fc-ring">
+        <div class="fc-ring-inner">
+          <span class="big" id="fc-ring-big">—</span>
+          <span class="small">Food Cost</span>
+          <span class="variance" id="fc-ring-var"></span>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;min-width:200px">
+      <h3 style="margin:0 0 4px 0">Cost vs Sales Visual</h3>
+      <p style="color:var(--muted);font-size:.82rem;margin:0 0 12px 0">
+        The ring shows your food cost percentage.<br>
+        <span style="color:#059669">Below 30% → healthy</span> &nbsp; <span style="color:#d97706">30–40% → moderate</span> &nbsp; <span style="color:#dc2626">40%+ → high</span>
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="text-align:center;padding:8px 14px;border-radius:12px;border:1px solid var(--border);min-width:100px">
+          <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:800">Sales</div>
+          <div style="font-size:1.15rem;font-weight:900" id="fc-ring-sales">₹0</div>
+        </div>
+        <div style="text-align:center;padding:8px 14px;border-radius:12px;border:1px solid var(--border);min-width:100px">
+          <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:800">Total Cost</div>
+          <div style="font-size:1.15rem;font-weight:900;color:#dc2626" id="fc-ring-cost">₹0</div>
+        </div>
+        <div style="text-align:center;padding:8px 14px;border-radius:12px;border:1px solid var(--border);min-width:100px">
+          <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:800">Daily Avg Cost</div>
+          <div style="font-size:1.15rem;font-weight:900" id="fc-ring-daily">₹0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Charts -->
+<section class="card" style="padding:20px;margin-bottom:16px">
+  <h3 style="margin:0 0 6px 0">🔝 Top 10 Items by Cost</h3>
+  <p style="color:var(--muted);font-size:.8rem;margin:0 0 10px 0">Items driving the highest total cost (consumed + wasted).</p>
+  <div class="fc-legend">
+    <span><span class="swatch" style="background:#0284c7"></span>Consumed</span>
+    <span><span class="swatch" style="background:#dc2626"></span>Wasted</span>
+  </div>
+  <div class="bar-stack" id="fc-top-cost-chart"></div>
+</section>
+
+<section class="card" style="padding:20px;margin-bottom:16px">
+  <h3 style="margin:0 0 6px 0">⚠️ Top Wastage Costs</h3>
+  <p style="color:var(--muted);font-size:.8rem;margin:0 0 10px 0">Biggest loss drivers — focus cost-control efforts here.</p>
+  <div class="bar-stack" id="fc-wastage-chart"></div>
+</section>
+
+<!-- Detail Table -->
+<section class="card" style="padding:0;overflow:hidden">
+  <div style="padding:18px 20px;border-bottom:1px solid var(--border)">
+    <h2 style="margin:0;font-size:1.1rem">Detailed Cost Breakdown</h2>
+    <p style="margin:5px 0 0;color:var(--muted);font-size:.8rem">Per-item cost analysis: purchase, consumption, wastage, and wastage rate.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr>
+        <th>Item</th><th>Category</th><th style="text-align:center">Purchased</th><th style="text-align:center">Consumed</th><th style="text-align:center">Wasted</th>
+        <th style="text-align:right">Consumed Cost</th><th style="text-align:right">Wastage Cost</th><th style="text-align:right">Total Cost</th>
+        <th style="text-align:center">Wastage %</th>
+      </tr></thead>
+      <tbody id="fc-table"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+<script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+<script src="js/common.js"></script>
+<script src="js/food-cost.js"></script>
+</body>
+</html>

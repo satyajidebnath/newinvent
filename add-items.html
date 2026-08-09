@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory System - Create Items</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/app-modern.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Inventory System</div>
+    <nav class="nav">
+      <a href="index.html">Dashboard</a>
+      <a href="inventory.html">Inventory</a>
+      <a href="add-items.html" aria-current="page">Create Items</a>
+      <a href="stock-in.html">Stock In</a>
+      <a href="stock-out.html">Stock Out</a>
+      <a href="wastage.html">Wastage</a>
+      <a href="suppliers.html">Suppliers</a>
+      <a href="categories.html">Categories</a>
+      <a href="reports.html">Reports</a>
+      <a href="settings.html">Settings</a>
+      <a href="#" id="logout-link">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container page">
+    <section class="hero">
+      <h1>Create Items</h1>
+      <p>Add as many items as you need, one row at a time. Choose a group, choose a category, enter opening stock, then save everything in one click.</p>
+      <nav class="page-nav" aria-label="Item builder actions">
+        <button type="button" class="action-button action-primary" data-add-row>+ Add More</button>
+        <button type="submit" form="items-builder-form" class="action-button">Save All</button>
+        <a class="action-link" href="inventory.html">Back to Inventory</a>
+      </nav>
+    </section>
+
+    <section class="card builder-card">
+      <form id="items-builder-form" class="stack">
+        <div id="item-rows" class="item-rows"></div>
+        <div class="builder-actions">
+          <button type="button" class="action-button action-primary" data-add-row>+ Add More</button>
+          <button type="submit" class="action-button">Save All Items</button>
+        </div>
+        <p id="items-message" class="status-message" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/firebase-init.js"></script><script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/add-items.js"></script>
+</body>
+</html>
